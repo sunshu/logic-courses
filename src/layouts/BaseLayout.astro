@@ -1,0 +1,497 @@
+---
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+import { SITE } from '../site.config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  activeNav?: 'home' | 'submit' | 'reader';
+}
+
+const {
+  title = `${SITE.name} · ${SITE.tagline}`,
+  description = SITE.description,
+  activeNav = 'home',
+} = Astro.props;
+
+const repoUrl = `https://github.com/${SITE.githubRepo}`;
+const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#264783" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content={SITE.name} />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script is:inline>
+      (function () {
+        var THEME_COLORS = {
+          light: '#ffffff',
+          'dark-soft': '#1f242c',
+          'dark-warm': '#24211e',
+          'dark-forest': '#1a2421',
+        };
+        try {
+          var saved = localStorage.getItem('lf_theme') || 'light';
+          if (saved !== 'light') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && THEME_COLORS[saved]) {
+            meta.setAttribute('content', THEME_COLORS[saved]);
+          }
+          var width = localStorage.getItem('lf_reader_width');
+          if (width) {
+            document.documentElement.style.setProperty('--reader-max-width', width + 'px');
+          }
+          var fontSize = localStorage.getItem('lf_reader_font');
+          if (fontSize) {
+            document.documentElement.style.setProperty('--reader-font-size', fontSize + 'px');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="/" class="brand-link" aria-label={SITE.name}>
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <path d="M9 3v18" />
+              <path d="M13 9h4" />
+              <path d="M13 13h4" />
+            </svg>
+          </span>
+          <span>{SITE.name}</span>
+          <span class="brand-sub">GitHub Open</span>
+        </a>
+
+        <nav class="header-nav" aria-label="主导航">
+          <a href="/" class:list={['nav-link', { active: activeNav === 'home' || activeNav === 'reader' }]}>
+            教材库
+          </a>
+          <a href="/submit/" class:list={['nav-link', { active: activeNav === 'submit' }]}>
+            投稿课程
+          </a>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="open-search-btn"
+            class="search-trigger"
+            aria-label="全站搜索课程与章节"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span>搜索课程 / 章节</span>
+            <kbd>⌘K</kbd>
+          </button>
+
+          <div class="theme-menu-wrap">
+            <button
+              type="button"
+              id="theme-menu-btn"
+              class="icon-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              title="切换主题与护眼模式"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+            </button>
+            <div id="theme-popover" class="theme-popover" role="menu">
+              <button type="button" class="theme-option" data-set-theme="light">
+                <span>白天纸张</span>
+                <span class="theme-swatch" style="background:#f5f7fb;"></span>
+              </button>
+              <button type="button" class="theme-option" data-set-theme="dark-soft">
+                <span>柔和深灰（护眼）</span>
+                <span class="theme-swatch" style="background:#1f242c;"></span>
+              </button>
+              <button type="button" class="theme-option" data-set-theme="dark-warm">
+                <span>暖调炭黑（护眼）</span>
+                <span class="theme-swatch" style="background:#24211e;"></span>
+              </button>
+              <button type="button" class="theme-option" data-set-theme="dark-forest">
+                <span>护眼暗绿</span>
+                <span class="theme-swatch" style="background:#1a2421;"></span>
+              </button>
+            </div>
+          </div>
+
+          <a
+            href={repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn header-github-link"
+            title="查看 GitHub 仓库"
+            aria-label="GitHub 仓库"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.38-1.33-1.75-1.33-1.75-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.49 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          页面风格仿照并致敬
+          <a
+            href={SITE.inspiredByUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style="color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;"
+          >
+            {SITE.inspiredByName}（www.logamee.com）
+          </a>
+          ，与官方无隶属关系 · 所有教材源自公开 GitHub 仓库并锁定审核快照
+        </div>
+        <div class="footer-links">
+          <a href={SITE.inspiredByUrl} target="_blank" rel="noopener noreferrer">逻辑帧官网 ↗</a>
+          <a href="/submit/">投稿新课程</a>
+          <a href={takedownUrl} target="_blank" rel="noopener noreferrer">版权申诉 / 不良信息举报</a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 全站搜索弹窗 -->
+    <div id="global-search-backdrop" class="search-modal-backdrop" aria-hidden="true">
+      <div class="search-modal" role="dialog" aria-modal="true" aria-label="全站搜索">
+        <div class="search-modal-head">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--ink-muted); flex-shrink: 0;">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="global-search-input"
+            class="search-modal-input"
+            placeholder="搜索课程名、标签、章节标题或正文关键词（如 Transformer、Promise、RAG）..."
+            autocomplete="off"
+          />
+          <button type="button" id="close-search-btn" class="icon-btn" style="height:28px;font-size:12px;">
+            Esc
+          </button>
+        </div>
+        <div id="global-search-results" class="search-results">
+          <div style="padding: 24px 12px; text-align:center; color: var(--ink-muted); font-size: 13px;">
+            输入关键词即可即时检索全站课程与章节内容
+          </div>
+        </div>
+        <div class="search-modal-foot">
+          <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+          <span id="search-count-hint">静态索引 · 零延迟</span>
+        </div>
+      </div>
+    </div>
+
+    <script is:inline>
+      (function () {
+        // 1. 主题切换逻辑
+        var THEME_COLORS = {
+          light: '#ffffff',
+          'dark-soft': '#1f242c',
+          'dark-warm': '#24211e',
+          'dark-forest': '#1a2421',
+        };
+        var themeBtn = document.getElementById('theme-menu-btn');
+        var themePop = document.getElementById('theme-popover');
+
+        function syncThemeUI() {
+          var current = document.documentElement.getAttribute('data-theme') || 'light';
+          document.querySelectorAll('[data-set-theme]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-set-theme') === current);
+          });
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && THEME_COLORS[current]) {
+            meta.setAttribute('content', THEME_COLORS[current]);
+          }
+        }
+
+        function setTheme(theme) {
+          if (theme === 'light') {
+            document.documentElement.removeAttribute('data-theme');
+          } else {
+            document.documentElement.setAttribute('data-theme', theme);
+          }
+          try {
+            localStorage.setItem('lf_theme', theme);
+          } catch (e) {}
+          syncThemeUI();
+        }
+
+        window.__setTheme = setTheme;
+
+        if (themeBtn && themePop) {
+          themeBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = themePop.classList.toggle('open');
+            themeBtn.setAttribute('aria-expanded', String(isOpen));
+          });
+          document.addEventListener('click', function () {
+            themePop.classList.remove('open');
+            themeBtn.setAttribute('aria-expanded', 'false');
+          });
+          themePop.addEventListener('click', function (e) {
+            e.stopPropagation();
+          });
+          document.addEventListener('click', function (e) {
+            var target = e.target && e.target.closest ? e.target.closest('[data-set-theme]') : null;
+            if (target) {
+              setTheme(target.getAttribute('data-set-theme') || 'light');
+              themePop.classList.remove('open');
+            }
+          });
+          syncThemeUI();
+        }
+
+        // 2. 全站搜索弹窗逻辑
+        var backdrop = document.getElementById('global-search-backdrop');
+        var input = document.getElementById('global-search-input');
+        var resultsBox = document.getElementById('global-search-results');
+        var countHint = document.getElementById('search-count-hint');
+        var openBtn = document.getElementById('open-search-btn');
+        var closeBtn = document.getElementById('close-search-btn');
+
+        var searchIndex = null;
+        var selectedIdx = 0;
+        var currentItems = [];
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function highlight(text, terms) {
+          var safe = escapeHtml(text);
+          terms.forEach(function (t) {
+            if (!t) return;
+            var re = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+            safe = safe.replace(re, '<mark>$1</mark>');
+          });
+          return safe;
+        }
+
+        function makeSnippet(text, terms) {
+          var lower = text.toLowerCase();
+          var pos = -1;
+          for (var i = 0; i < terms.length; i++) {
+            pos = lower.indexOf(terms[i].toLowerCase());
+            if (pos !== -1) break;
+          }
+          if (pos === -1) return text.slice(0, 120);
+          var start = Math.max(0, pos - 36);
+          var end = Math.min(text.length, pos + 96);
+          return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+        }
+
+        async function ensureIndex() {
+          if (searchIndex) return searchIndex;
+          var res = await fetch('/search-index.json');
+          searchIndex = await res.json();
+          return searchIndex;
+        }
+
+        function renderResults(items, terms) {
+          currentItems = items;
+          selectedIdx = 0;
+          if (!items.length) {
+            resultsBox.innerHTML =
+              '<div style="padding:28px 12px;text-align:center;color:var(--ink-muted);font-size:13.5px;">未找到匹配的课程或章节，试试换一个关键词</div>';
+            countHint.textContent = '0 条结果';
+            return;
+          }
+          countHint.textContent = '找到 ' + items.length + ' 条结果';
+          resultsBox.innerHTML = items
+            .map(function (item, idx) {
+              var badge =
+                item.type === 'course'
+                  ? '课程 · ' + escapeHtml(item.categoryLabel)
+                  : escapeHtml(item.courseTitle);
+              var snippet =
+                item.type === 'course'
+                  ? item.description
+                  : makeSnippet(item.headings + ' ' + item.searchText, terms);
+              return (
+                '<a class="search-result-item' +
+                (idx === 0 ? ' selected' : '') +
+                '" href="' +
+                item.url +
+                '" data-idx="' +
+                idx +
+                '">' +
+                '<div class="search-result-top">' +
+                '<span class="search-result-title">' +
+                highlight(item.title, terms) +
+                '</span>' +
+                '<span class="search-result-type">' +
+                badge +
+                '</span>' +
+                '</div>' +
+                '<div class="search-result-snippet">' +
+                highlight(snippet, terms) +
+                '</div>' +
+                '</a>'
+              );
+            })
+            .join('');
+        }
+
+        async function runSearch(query) {
+          var q = (query || '').trim();
+          var index = await ensureIndex();
+          if (!q) {
+            renderResults(index.courses.slice(0, 8), []);
+            countHint.textContent = '全部 ' + index.courses.length + ' 门课程';
+            return;
+          }
+          var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+          var scored = [];
+
+          index.courses.forEach(function (c) {
+            var hay = (
+              c.title +
+              ' ' +
+              c.description +
+              ' ' +
+              c.categoryLabel +
+              ' ' +
+              (c.tags || []).join(' ')
+            ).toLowerCase();
+            if (!terms.every(function (t) { return hay.includes(t); })) return;
+            var score = 40;
+            if (c.title.toLowerCase().includes(q.toLowerCase())) score += 60;
+            scored.push({ score: score, item: c });
+          });
+
+          index.chapters.forEach(function (ch) {
+            var titleLower = ch.title.toLowerCase();
+            var headingLower = (ch.headings || '').toLowerCase();
+            var bodyLower = (ch.searchText || '').toLowerCase();
+            var hay = titleLower + ' ' + headingLower + ' ' + bodyLower + ' ' + ch.courseTitle.toLowerCase();
+            if (!terms.every(function (t) { return hay.includes(t); })) return;
+            var score = 10;
+            if (titleLower.includes(q.toLowerCase())) score += 50;
+            if (headingLower.includes(q.toLowerCase())) score += 25;
+            scored.push({ score: score, item: ch });
+          });
+
+          scored.sort(function (a, b) {
+            return b.score - a.score;
+          });
+          renderResults(
+            scored.slice(0, 18).map(function (s) {
+              return s.item;
+            }),
+            terms,
+          );
+        }
+
+        function openSearch(prefill) {
+          if (!backdrop) return;
+          backdrop.classList.add('open');
+          backdrop.setAttribute('aria-hidden', 'false');
+          if (typeof prefill === 'string') {
+            input.value = prefill;
+          }
+          setTimeout(function () {
+            input.focus();
+            runSearch(input.value);
+          }, 15);
+        }
+
+        function closeSearch() {
+          if (!backdrop) return;
+          backdrop.classList.remove('open');
+          backdrop.setAttribute('aria-hidden', 'true');
+        }
+
+        window.__openGlobalSearch = openSearch;
+
+        if (openBtn) openBtn.addEventListener('click', function () { openSearch(); });
+        if (closeBtn) closeBtn.addEventListener('click', closeSearch);
+        if (backdrop) {
+          backdrop.addEventListener('click', function (e) {
+            if (e.target === backdrop) closeSearch();
+          });
+        }
+
+        if (input) {
+          input.addEventListener('input', function () {
+            runSearch(input.value);
+          });
+          input.addEventListener('keydown', function (e) {
+            var links = resultsBox.querySelectorAll('.search-result-item');
+            if (!links.length) return;
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              selectedIdx = (selectedIdx + 1) % links.length;
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              selectedIdx = (selectedIdx - 1 + links.length) % links.length;
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              if (links[selectedIdx]) links[selectedIdx].click();
+              return;
+            } else {
+              return;
+            }
+            links.forEach(function (el, i) {
+              el.classList.toggle('selected', i === selectedIdx);
+            });
+            links[selectedIdx].scrollIntoView({ block: 'nearest' });
+          });
+        }
+
+        document.addEventListener('keydown', function (e) {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (backdrop.classList.contains('open')) closeSearch();
+            else openSearch();
+          } else if (e.key === 'Escape' && backdrop.classList.contains('open')) {
+            closeSearch();
+          } else if (
+            e.key === '/' &&
+            !backdrop.classList.contains('open') &&
+            !/INPUT|TEXTAREA|SELECT/.test((document.activeElement && document.activeElement.tagName) || '')
+          ) {
+            e.preventDefault();
+            openSearch();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

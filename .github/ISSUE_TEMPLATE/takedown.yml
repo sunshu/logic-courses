@@ -1,0 +1,30 @@
+name: 版权申诉 / 不良内容举报
+description: 反馈课程版权归属问题、不良信息或申请下架课程
+title: "[下架/举报] "
+labels: ["takedown"]
+body:
+  - type: input
+    id: course-slug
+    attributes:
+      label: 涉及课程 Slug 或页面链接
+      placeholder: "例如：happy-llm 或 https://your-domain.com/course/happy-llm/"
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: 反馈类型
+      options:
+        - 版权归属 / 原作者申请下架
+        - 涉嫌黄赌毒或违法不良信息
+        - 垃圾广告 / 恶意引流 / 危险外链
+        - 内容失效或排版错误
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 详细说明与证明链接
+      placeholder: "请简述具体问题或提供原仓库所有权证明，管理员核实后将立即处理。"
+    validations:
+      required: true

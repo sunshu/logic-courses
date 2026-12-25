@@ -1,0 +1,26 @@
+---
+import CourseReader from '../../../components/CourseReader.astro';
+import { loadCatalog, type CourseChapter, type CourseItem } from '../../../lib/courses';
+
+export function getStaticPaths() {
+  const { courses } = loadCatalog();
+  return courses.flatMap((course) =>
+    course.chapters.map((chapter) => ({
+      params: {
+        slug: course.slug,
+        chapter: chapter.id,
+      },
+      props: { course, chapter },
+    })),
+  );
+}
+
+interface Props {
+  course: CourseItem;
+  chapter: CourseChapter;
+}
+
+const { course, chapter } = Astro.props;
+---
+
+<CourseReader course={course} chapter={chapter} />

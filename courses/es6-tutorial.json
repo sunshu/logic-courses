@@ -1,0 +1,21 @@
+{
+  "slug": "es6-tutorial",
+  "title": "ECMAScript 6 入门教程",
+  "description": "阮一峰开源的现代 JavaScript 经典教程，全面、清晰地讲解 ES6+ 新语法特性，涵盖 Promise、Async、Proxy、Class 与模块化等核心概念。",
+  "category": "frontend",
+  "level": "入门",
+  "tags": ["JavaScript", "ES6", "前端基础", "Promise"],
+  "license": "CC-BY-NC-4.0",
+  "author": "ruanyf",
+  "coverTone": "teal",
+  "source": {
+    "repo": "ruanyf/es6tutorial",
+    "branch": "gh-pages",
+    "commit": "d27a751258f25cb4d27de70161d3bcd7fe19251e",
+    "rootPath": "docs",
+    "entryFile": "intro.md",
+    "maxChapters": 28
+  },
+  "submittedBy": "站长精选",
+  "submittedAt": "2026-12-25"
+}

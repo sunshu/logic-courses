@@ -1,0 +1,17 @@
+{
+  "name": "逻辑帧开源教材",
+  "short_name": "逻辑帧开源",
+  "description": "面向开发者的开源交互式数字教材库，支持沉浸式护眼阅读与全站搜索",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#264783",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

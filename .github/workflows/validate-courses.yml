@@ -1,0 +1,30 @@
+name: Validate Courses
+
+on:
+  pull_request:
+    paths:
+      - 'courses/**'
+  push:
+    branches: [main]
+    paths:
+      - 'courses/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate course manifests (Schema + GitHub Commit)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/validate-course.mjs --remote

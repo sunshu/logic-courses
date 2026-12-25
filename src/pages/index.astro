@@ -1,0 +1,239 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCategoryLabel, loadCatalog } from '../lib/courses';
+import { SITE } from '../site.config';
+
+const catalog = loadCatalog();
+const { categories, courses } = catalog;
+const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
+const totalHours = Math.max(
+  1,
+  Math.round(courses.reduce((sum, c) => sum + c.totalMinutes, 0) / 60),
+);
+---
+
+<BaseLayout title={`${SITE.name} · ${SITE.tagline}`} activeNav="home">
+  <main class="container">
+    <section class="hero-section">
+      <div class="hero-card">
+        <div>
+          <h1 class="hero-title">{SITE.tagline}</h1>
+          <p class="hero-desc">{SITE.description}</p>
+          <form id="hero-search-form" class="hero-search-box" role="search">
+            <svg class="hero-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              id="hero-search-input"
+              class="hero-search-input"
+              placeholder="筛选教材，或按回车检索全站章节内容..."
+              aria-label="搜索教材和章节"
+            />
+            <button type="submit" class="hero-search-btn">搜全文</button>
+          </form>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-tile">
+            <div class="stat-value">{courses.length}</div>
+            <div class="stat-label">已审核上架教材</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value">{totalChapters}</div>
+            <div class="stat-label">可检索精选章节</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value">{totalHours}h+</div>
+            <div class="stat-label">沉浸阅读体量</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value">Commit 锁定</div>
+            <div class="stat-label">AI 初审 + 人工终审</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 最近阅读续读条（有记录时由本地脚本自动展示） -->
+    <section id="continue-bar" class="continue-bar" style="display:none;" aria-label="继续阅读">
+      <div class="continue-meta">
+        <span class="continue-badge">上次阅读</span>
+        <span id="continue-text" class="continue-text"></span>
+      </div>
+      <a id="continue-link" href="/" class="continue-action">继续阅读 →</a>
+    </section>
+
+    <section aria-label="课程分类与列表">
+      <div class="filter-toolbar">
+        <div class="category-tabs" role="tablist">
+          {categories.map((cat) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['cat-tab', { active: cat.id === 'all' }]}
+              data-category={cat.id}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        <a href="/submit/" class="toolbar-right-link">
+          + 推荐 GitHub 开源课程
+        </a>
+      </div>
+
+      <div id="course-grid" class="course-grid">
+        {courses.map((course) => {
+          const catLabel = getCategoryLabel(course.category);
+          const shortSha = course.source.commit.slice(0, 7);
+          const searchBlob = [
+            course.title,
+            course.description,
+            catLabel,
+            course.author || '',
+            course.source.repo,
+            ...(course.tags || []),
+          ]
+            .join(' ')
+            .toLowerCase();
+
+          return (
+            <a
+              href={`/course/${course.slug}/`}
+              class="course-card"
+              data-course-card={course.slug}
+              data-category={course.category}
+              data-chapters={course.chapters.length}
+              data-search={searchBlob}
+            >
+              <div class="course-card-banner" data-tone={course.coverTone || 'blue'}>
+                <div class="course-card-top">
+                  <span class="course-cat-pill">{catLabel}</span>
+                  <span class="course-level">{course.level || '入门'}</span>
+                </div>
+                <h2 class="course-card-title">{course.title}</h2>
+              </div>
+
+              <div class="course-card-body">
+                <p class="course-card-desc">{course.description}</p>
+
+                {course.tags && course.tags.length > 0 && (
+                  <div class="course-tags">
+                    {course.tags.map((tag) => (
+                      <span class="course-tag">{tag}</span>
+                    ))}
+                  </div>
+                )}
+
+                <div class="course-progress-wrap">
+                  <div class="course-progress-track">
+                    <div class="course-progress-fill" data-card-progress={course.slug}></div>
+                  </div>
+                  <div class="course-card-footer">
+                    <span>
+                      {course.chapters.length} 节 · 约 {Math.max(1, Math.round(course.totalMinutes / 60))} 小时
+                    </span>
+                    <span class="commit-pill" title={`源仓库 ${course.source.repo}@${course.source.commit}`}>
+                      @{shortSha}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </a>
+          );
+        })}
+
+        <div id="course-empty" class="empty-state" style="display:none;">
+          <p style="margin:0 0 10px; font-size:15px; color:var(--ink-heading); font-weight:600;">
+            当前筛选条件下暂无教材
+          </p>
+          <p style="margin:0; font-size:13.5px;">
+            你可以按 <kbd>Enter</kbd> 检索全站章节正文，或者 <a href="/submit/" style="color:var(--brand); text-decoration:underline;">投稿你喜欢的 GitHub 课程</a>。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var tabs = document.querySelectorAll('.cat-tab');
+      var cards = Array.from(document.querySelectorAll('[data-course-card]'));
+      var emptyBox = document.getElementById('course-empty');
+      var heroInput = document.getElementById('hero-search-input');
+      var heroForm = document.getElementById('hero-search-form');
+      var activeCat = 'all';
+
+      function applyFilter() {
+        var q = ((heroInput && heroInput.value) || '').trim().toLowerCase();
+        var visibleCount = 0;
+        cards.forEach(function (card) {
+          var matchCat = activeCat === 'all' || card.getAttribute('data-category') === activeCat;
+          var matchQ = !q || (card.getAttribute('data-search') || '').includes(q);
+          var show = matchCat && matchQ;
+          card.style.display = show ? '' : 'none';
+          if (show) visibleCount++;
+        });
+        if (emptyBox) {
+          emptyBox.style.display = visibleCount === 0 ? '' : 'none';
+        }
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeCat = tab.getAttribute('data-category') || 'all';
+          tabs.forEach(function (t) {
+            t.classList.toggle('active', t === tab);
+          });
+          applyFilter();
+        });
+      });
+
+      if (heroInput) {
+        heroInput.addEventListener('input', applyFilter);
+      }
+
+      if (heroForm) {
+        heroForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (window.__openGlobalSearch) {
+            window.__openGlobalSearch(heroInput ? heroInput.value : '');
+          }
+        });
+      }
+
+      // 读取每门课本地阅读进度条
+      cards.forEach(function (card) {
+        var slug = card.getAttribute('data-course-card');
+        var total = Number(card.getAttribute('data-chapters') || 0);
+        try {
+          var done = JSON.parse(localStorage.getItem('lf_done_' + slug) || '[]');
+          if (Array.isArray(done) && total > 0 && done.length > 0) {
+            var bar = card.querySelector('[data-card-progress="' + slug + '"]');
+            if (bar) {
+              bar.style.width = Math.min(100, Math.round((done.length / total) * 100)) + '%';
+            }
+          }
+        } catch (e) {}
+      });
+
+      // 展示“上次阅读”快捷条
+      try {
+        var last = JSON.parse(localStorage.getItem('lf_last_read') || 'null');
+        if (last && last.url && last.courseTitle) {
+          var bar = document.getElementById('continue-bar');
+          var txt = document.getElementById('continue-text');
+          var link = document.getElementById('continue-link');
+          if (bar && txt && link) {
+            txt.textContent = last.courseTitle + ' · ' + (last.chapterTitle || '');
+            link.href = last.url;
+            bar.style.display = '';
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+</BaseLayout>
