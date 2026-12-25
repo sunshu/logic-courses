@@ -7,12 +7,16 @@ interface Props {
   title?: string;
   description?: string;
   activeNav?: 'home' | 'submit' | 'reader';
+  hideHeader?: boolean;
+  hideFooter?: boolean;
 }
 
 const {
   title = `${SITE.name} · ${SITE.tagline}`,
   description = SITE.description,
   activeNav = 'home',
+  hideHeader = false,
+  hideFooter = false,
 } = Astro.props;
 
 const repoUrl = `https://github.com/${SITE.githubRepo}`;
@@ -25,7 +29,7 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#264783" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content={SITE.name} />
@@ -57,11 +61,16 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
           if (fontSize) {
             document.documentElement.style.setProperty('--reader-font-size', fontSize + 'px');
           }
+          var fontFamily = localStorage.getItem('lf_reader_family');
+          if (fontFamily) {
+            document.documentElement.setAttribute('data-reader-font', fontFamily);
+          }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body>
+  <body class:list={[{ 'is-reader-page': hideHeader }]}>
+    {!hideHeader && (
     <header class="site-header">
       <div class="header-inner">
         <a href="/" class="brand-link" aria-label={SITE.name}>
@@ -153,9 +162,11 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
         </div>
       </div>
     </header>
+    )}
 
     <slot />
 
+    {!hideFooter && (
     <footer class="site-footer">
       <div class="footer-inner">
         <div>
@@ -177,6 +188,7 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
         </div>
       </div>
     </footer>
+    )}
 
     <!-- 全站搜索弹窗 -->
     <div id="global-search-backdrop" class="search-modal-backdrop" aria-hidden="true">
@@ -245,6 +257,7 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
         }
 
         window.__setTheme = setTheme;
+        window.__syncThemeUI = syncThemeUI;
 
         if (themeBtn && themePop) {
           themeBtn.addEventListener('click', function (e) {
@@ -265,16 +278,17 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
               themeBtn.setAttribute('aria-expanded', 'false');
             }
           });
-          document.addEventListener('click', function (e) {
-            var target = e.target && e.target.closest ? e.target.closest('[data-set-theme]') : null;
-            if (target) {
-              setTheme(target.getAttribute('data-set-theme') || 'light');
-              themePop.classList.remove('open');
-              themeBtn.setAttribute('aria-expanded', 'false');
-            }
-          });
-          syncThemeUI();
         }
+
+        document.addEventListener('click', function (e) {
+          var target = e.target && e.target.closest ? e.target.closest('[data-set-theme]') : null;
+          if (target) {
+            setTheme(target.getAttribute('data-set-theme') || 'light');
+            if (themePop) themePop.classList.remove('open');
+            if (themeBtn) themeBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        syncThemeUI();
 
         // 2. 全站搜索弹窗逻辑
         var backdrop = document.getElementById('global-search-backdrop');

@@ -25,123 +25,197 @@ const nextChapter =
     : null;
 const categoryLabel = getCategoryLabel(course.category);
 const shortSha = course.source.commit.slice(0, 7);
+
+// 统计本节有效字数（去除 Markdown 标记与空白）
+const cleanCountText = chapter.markdown
+  .replace(/```[\s\S]*?```/g, ' ')
+  .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+  .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+  .replace(/[#>*_~`|\-\s]+/g, '');
+const charCount = Math.max(100, cleanCountText.length);
 ---
 
 <BaseLayout
   title={`${chapter.title} · ${course.title} · ${SITE.name}`}
   description={chapter.excerpt || course.description}
   activeNav="reader"
+  hideHeader={true}
+  hideFooter={true}
 >
-  <div id="reading-progress-bar" class="reading-progress-bar" aria-hidden="true"></div>
+  <!-- 顶部极简阅读顶栏（参考电子教材沉浸式顶栏） -->
+  <header class="lr-topbar">
+    <div class="lr-topbar-left">
+      <a href="/" class="lr-back-link">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        <span>返回首页</span>
+      </a>
+    </div>
 
-  <div class="reader-shell">
-    <!-- 左侧课程章节大纲 -->
-    <aside id="outline-sidebar" class="outline-sidebar" aria-label="课程章节目录">
-      <div class="outline-course-head">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-          <a href="/" class="outline-back" style="margin-bottom:0;">
+    <div class="lr-topbar-center" title={course.title}>
+      {course.title}
+    </div>
+
+    <div class="lr-topbar-right">
+      <span class="lr-stat-pill" title="本节已阅读计时">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <span id="lr-reading-timer">阅读中 · 0 秒</span>
+      </span>
+      <span class="lr-char-count">字数: {charCount}字</span>
+    </div>
+
+    <div id="reading-progress-bar" class="lr-progress-bar" aria-hidden="true"></div>
+  </header>
+
+  <!-- 全视口阅读工作区 -->
+  <div id="lr-workspace" class="lr-workspace">
+    <!-- 左侧可折叠大纲栏（当前章自动展开本节 H2/H3 小节树） -->
+    <aside id="outline-sidebar" class="lr-left" aria-label="课程大纲">
+      <div class="lr-left-head">
+        <span class="lr-left-title">大纲</span>
+        <div class="lr-left-actions">
+          <button
+            type="button"
+            id="lr-outline-search-btn"
+            class="lr-mini-btn"
+            title="搜索全站课程与章节 (⌘K)"
+            aria-label="搜索"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="lr-collapse-left-btn"
+            class="lr-mini-btn lr-desktop-only"
+            title="收起大纲栏"
+            aria-label="收起大纲栏"
+          >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="m15 18-6-6 6-6" />
             </svg>
-            返回课程库
-          </a>
-          <button type="button" id="outline-close-btn" class="outline-close-btn" aria-label="关闭目录">
+          </button>
+          <button
+            type="button"
+            id="outline-close-btn"
+            class="lr-mini-btn lr-mobile-only"
+            aria-label="关闭目录"
+          >
             ✕
           </button>
         </div>
-        <h2 class="outline-course-title">{course.title}</h2>
-        <div class="outline-progress-meta">
+      </div>
+
+      <div class="lr-left-scroll">
+        {sections.map((sec) => (
+          <div class="lr-outline-group">
+            {sections.length > 1 && <div class="lr-group-label">{sec.name}</div>}
+            <ul class="lr-chapter-list">
+              {sec.chapters.map((item) => {
+                const isActive = item.id === chapter.id;
+                return (
+                  <li class="lr-chapter-node">
+                    <a
+                      href={`/course/${course.slug}/${item.id}/`}
+                      class:list={['lr-chapter-link', { active: isActive }]}
+                      data-outline-chapter={item.id}
+                    >
+                      <span class="lr-chapter-caret" aria-hidden="true">
+                        {isActive && toc.length > 0 ? '⌄' : '›'}
+                      </span>
+                      <span class="lr-chapter-text">{item.title}</span>
+                      <span class="lr-done-mark" aria-hidden="true">✓</span>
+                    </a>
+
+                    {/* 当前正在阅读的章节：直接内嵌展开本节 H2/H3 小节树 */}
+                    {isActive && toc.length > 0 && (
+                      <ul class="lr-subtoc-list">
+                        {toc.map((h) => (
+                          <li>
+                            <a
+                              href={`#${h.id}`}
+                              class:list={['lr-subtoc-link', `depth-${h.depth}`]}
+                              data-toc-id={h.id}
+                            >
+                              {h.text}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div class="lr-left-foot">
+        <div class="lr-foot-row">
           <span id="outline-progress-text">已读 0 / {course.chapters.length} 节</span>
-          <span class="commit-pill" title={`锁定安全快照 ${course.source.commit}`}>@{shortSha}</span>
+          <a
+            href={`https://github.com/${course.source.repo}/tree/${course.source.commit}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="lr-sha-link"
+            title={`GitHub 安全快照 ${course.source.repo}@${course.source.commit}`}
+          >
+            @{shortSha}
+          </a>
         </div>
         <div class="course-progress-track">
           <div id="outline-progress-fill" class="course-progress-fill"></div>
         </div>
       </div>
-
-      {sections.map((sec) => (
-        <div class="outline-section">
-          {sections.length > 1 && <div class="outline-section-title">{sec.name}</div>}
-          <ul class="outline-list">
-            {sec.chapters.map((item) => (
-              <li>
-                <a
-                  href={`/course/${course.slug}/${item.id}/`}
-                  class:list={['outline-item-link', { active: item.id === chapter.id }]}
-                  data-outline-chapter={item.id}
-                >
-                  <span class="outline-dot" aria-hidden="true">✓</span>
-                  <span>{item.title}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
     </aside>
 
-    <!-- 中间沉浸式正文卡 -->
-    <main class="reader-main">
-      <article class="reader-card">
-        <div class="reader-topbar">
-          <div class="reader-breadcrumb">
-            <button type="button" id="mobile-outline-toggle" class="tool-chip mobile-outline-btn">
-              ☰ 目录
-            </button>
-            <a href="/">课程库</a>
-            <span>/</span>
+    <!-- 左侧收起后的悬浮展开按钮 -->
+    <button
+      type="button"
+      id="lr-expand-left-btn"
+      class="lr-edge-toggle lr-edge-left"
+      title="展开大纲栏"
+      aria-label="展开大纲栏"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m9 18 6-6-6-6" />
+      </svg>
+    </button>
+
+    <!-- 中间纯净纸张正文阅读区 -->
+    <main class="lr-main">
+      <article class="lr-article">
+        <header class="lr-chapter-hero">
+          <h1 class="lr-chapter-h1">{chapter.title}</h1>
+          <div class="lr-chapter-submeta">
             <span>{categoryLabel}</span>
-            <span>/</span>
-            <span>{course.title}</span>
-          </div>
-
-          <div class="reader-tools">
-            <button type="button" class="tool-chip" id="width-cycle-btn" title="切换正文阅读宽度">
-              宽度：标准
-            </button>
-            <button type="button" class="tool-chip" id="font-dec-btn" title="减小字号">A-</button>
-            <button type="button" class="tool-chip" id="font-inc-btn" title="增大字号">A+</button>
-            <a
-              href={chapter.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="tool-chip"
-              title="在 GitHub 查看此锁定快照的原始 Markdown"
-            >
-              源快照 ↗
-            </a>
-          </div>
-        </div>
-
-        <header class="chapter-header">
-          <h1 class="chapter-title">{chapter.title}</h1>
-          <div class="chapter-meta">
+            <span>·</span>
             <span>第 {chapter.order} / {course.chapters.length} 节</span>
-            <span>约需 {chapter.readingMinutes} 分钟</span>
-            <span>
-              来源：
-              <a
-                href={`https://github.com/${course.source.repo}/tree/${course.source.commit}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {course.source.repo}@{shortSha}
-              </a>
-            </span>
+            <span>·</span>
+            <span>预计 {chapter.readingMinutes} 分钟</span>
+            <span>·</span>
+            <a href={chapter.githubUrl} target="_blank" rel="noopener noreferrer">
+              查看 GitHub 原文 ↗
+            </a>
           </div>
         </header>
 
-        <div id="markdown-prose" class="prose" set:html={html} />
+        <div id="markdown-prose" class="prose lr-prose" set:html={html} />
 
-        <footer class="chapter-footer">
+        <footer class="lr-article-footer">
           <div class="chapter-done-row">
             <button type="button" id="toggle-done-btn" class="done-toggle-btn">
               <span id="toggle-done-icon">○</span>
               <span id="toggle-done-label">标记本节已读</span>
             </button>
-            <span style="font-size:12.5px; color:var(--ink-muted);">
-              阅读进度保存在你的浏览器本地，不上传任何隐私数据
-            </span>
+            <span class="lr-local-note">进度与书签仅保存于本机浏览器</span>
           </div>
 
           <nav class="chapter-pager" aria-label="章节翻页">
@@ -166,26 +240,199 @@ const shortSha = course.source.commit.slice(0, 7);
               </a>
             )}
           </nav>
+
+          <div class="lr-attribution-line">
+            内容源自 GitHub 开源快照
+            <a
+              href={`https://github.com/${course.source.repo}/tree/${course.source.commit}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {course.source.repo}@{shortSha}
+            </a>
+            · 页面阅读布局参考自
+            <a href={SITE.inspiredByUrl} target="_blank" rel="noopener noreferrer">
+              {SITE.inspiredByName}
+            </a>
+          </div>
         </footer>
       </article>
     </main>
 
-    <!-- 右侧页内小节 TOC -->
-    <aside class="toc-sidebar" aria-label="本页目录">
-      {toc.length > 0 && (
-        <>
-          <h3 class="toc-heading">本页小节</h3>
-          <ul class="toc-list">
-            {toc.map((h) => (
-              <li>
-                <a href={`#${h.id}`} class:list={['toc-link', `depth-${h.depth}`]} data-toc-id={h.id}>
-                  {h.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+    <!-- 右侧窄条工具栏（桌面端） -->
+    <aside id="lr-right-rail" class="lr-right-rail" aria-label="阅读工具栏">
+      <button
+        type="button"
+        id="lr-collapse-right-btn"
+        class="lr-rail-collapse"
+        title="收起/展开右侧工具栏"
+        aria-label="收起或展开右侧工具栏"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+
+      <div class="lr-rail-stack">
+        <button type="button" class="lr-rail-btn" data-rail-panel="chapters" title="快速切换章节">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <span>章节</span>
+        </button>
+
+        <button type="button" class="lr-rail-btn" id="rail-bookmark-btn" data-rail-panel="bookmarks" title="书签与稍后阅读">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+          <span>书签</span>
+        </button>
+
+        <button type="button" class="lr-rail-btn" data-rail-panel="theme" title="切换护眼配色">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+          </svg>
+          <span>配色</span>
+        </button>
+
+        <button type="button" class="lr-rail-btn" data-rail-panel="typography" title="字体、字号与版心宽度">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 7 4 4 20 4 20 7" />
+            <line x1="9" y1="20" x2="15" y2="20" />
+            <line x1="12" y1="4" x2="12" y2="20" />
+          </svg>
+          <span>字体</span>
+        </button>
+
+        <button type="button" class="lr-rail-btn" id="rail-search-btn" title="全站全文检索 (⌘K)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span>搜索</span>
+        </button>
+
+        <button type="button" class="lr-rail-btn" id="rail-done-btn" title="标记/取消本节已读">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+          <span>已读</span>
+        </button>
+
+        <a
+          href={chapter.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lr-rail-btn"
+          title="在 GitHub 查看锁定快照原文"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+          <span>原文</span>
+        </a>
+
+        <button type="button" class="lr-rail-btn" id="rail-top-btn" title="回到顶部">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+          <span>顶部</span>
+        </button>
+      </div>
+
+      <!-- 右侧工具栏浮窗：章节速览 -->
+      <div id="rail-panel-chapters" class="lr-rail-popover">
+        <div class="lr-pop-head">
+          <span>课程章节（{course.chapters.length} 节）</span>
+          <button type="button" class="lr-mini-btn" data-close-rail-pop>✕</button>
+        </div>
+        <div class="lr-pop-list">
+          {course.chapters.map((item) => (
+            <a
+              href={`/course/${course.slug}/${item.id}/`}
+              class:list={['lr-pop-chapter', { active: item.id === chapter.id }]}
+            >
+              <span class="lr-pop-idx">{String(item.order).padStart(2, '0')}</span>
+              <span>{item.title}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- 右侧工具栏浮窗：书签管理 -->
+      <div id="rail-panel-bookmarks" class="lr-rail-popover">
+        <div class="lr-pop-head">
+          <span>稍后阅读书签</span>
+          <button type="button" class="lr-mini-btn" data-close-rail-pop>✕</button>
+        </div>
+        <button type="button" id="toggle-bookmark-btn" class="lr-bookmark-action">
+          + 收藏当前章节
+        </button>
+        <div id="bookmark-list" class="lr-pop-list" style="margin-top: 10px;"></div>
+      </div>
+
+      <!-- 右侧工具栏浮窗：配色主题 -->
+      <div id="rail-panel-theme" class="lr-rail-popover">
+        <div class="lr-pop-head">
+          <span>护眼阅读配色</span>
+          <button type="button" class="lr-mini-btn" data-close-rail-pop>✕</button>
+        </div>
+        <div class="lr-pop-theme-grid">
+          <button type="button" class="mobile-theme-card" data-set-theme="light">
+            <span>白天纸张</span>
+            <span class="theme-swatch" style="background:#ffffff;"></span>
+          </button>
+          <button type="button" class="mobile-theme-card" data-set-theme="dark-soft">
+            <span>柔和深灰</span>
+            <span class="theme-swatch" style="background:#1f242c;"></span>
+          </button>
+          <button type="button" class="mobile-theme-card" data-set-theme="dark-warm">
+            <span>暖调炭黑</span>
+            <span class="theme-swatch" style="background:#24211e;"></span>
+          </button>
+          <button type="button" class="mobile-theme-card" data-set-theme="dark-forest">
+            <span>护眼暗绿</span>
+            <span class="theme-swatch" style="background:#1a2421;"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 右侧工具栏浮窗：字体与版心 -->
+      <div id="rail-panel-typography" class="lr-rail-popover">
+        <div class="lr-pop-head">
+          <span>字体与阅读版式</span>
+          <button type="button" class="lr-mini-btn" data-close-rail-pop>✕</button>
+        </div>
+        <div class="sheet-group">
+          <div class="sheet-label">正文字体</div>
+          <div class="lr-seg-row">
+            <button type="button" class="lr-seg-btn" data-set-font-family="serif">宋体衬线</button>
+            <button type="button" class="lr-seg-btn" data-set-font-family="sans">黑体无衬线</button>
+          </div>
+        </div>
+        <div class="sheet-group">
+          <div class="sheet-label">正文字号</div>
+          <div class="mobile-font-row">
+            <button type="button" id="font-dec-btn" class="mobile-font-btn">A-</button>
+            <span id="desktop-font-val" class="mobile-font-val">16px</span>
+            <button type="button" id="font-inc-btn" class="mobile-font-btn">A+</button>
+          </div>
+        </div>
+        <div class="sheet-group">
+          <div class="sheet-label">版心宽度</div>
+          <div class="lr-seg-row cols-3">
+            <button type="button" class="lr-seg-btn" data-set-width="760">标准</button>
+            <button type="button" class="lr-seg-btn" data-set-width="940">宽屏</button>
+            <button type="button" class="lr-seg-btn" data-set-width="1120">超宽</button>
+          </div>
+        </div>
+      </div>
     </aside>
   </div>
 
@@ -223,6 +470,14 @@ const shortSha = course.source.commit.slice(0, 7);
     </div>
 
     <div class="sheet-group">
+      <div class="sheet-label">正文字体</div>
+      <div class="lr-seg-row">
+        <button type="button" class="lr-seg-btn" data-set-font-family="serif">宋体衬线</button>
+        <button type="button" class="lr-seg-btn" data-set-font-family="sans">黑体无衬线</button>
+      </div>
+    </div>
+
+    <div class="sheet-group">
       <div class="sheet-label">正文字号</div>
       <div class="mobile-font-row">
         <button type="button" id="mobile-font-dec" class="mobile-font-btn">A- 缩小</button>
@@ -236,7 +491,7 @@ const shortSha = course.source.commit.slice(0, 7);
       <div class="mobile-theme-grid">
         <button type="button" class="mobile-theme-card" data-set-theme="light">
           <span>白天纸张</span>
-          <span class="theme-swatch" style="background:#f5f7fb;"></span>
+          <span class="theme-swatch" style="background:#ffffff;"></span>
         </button>
         <button type="button" class="mobile-theme-card" data-set-theme="dark-soft">
           <span>柔和深灰</span>
@@ -262,7 +517,7 @@ const shortSha = course.source.commit.slice(0, 7);
         <line x1="4" y1="12" x2="20" y2="12" />
         <line x1="4" y1="18" x2="14" y2="18" />
       </svg>
-      <span>目录</span>
+      <span>大纲</span>
     </button>
 
     <button type="button" id="dock-toc-btn" class:list={['dock-btn', { disabled: toc.length === 0 }]}>
@@ -334,7 +589,30 @@ const shortSha = course.source.commit.slice(0, 7);
 
       var doneKey = 'lf_done_' + courseSlug;
       var lastReadKey = 'lf_last_read';
+      var bookmarksKey = 'lf_bookmarks';
+      var currentUrl = '/course/' + courseSlug + '/' + chapterId + '/';
 
+      // 1. 实时阅读计时器（右上角）
+      var timerEl = document.getElementById('lr-reading-timer');
+      var elapsedSeconds = 0;
+      function renderTimer() {
+        if (!timerEl) return;
+        if (elapsedSeconds < 60) {
+          timerEl.textContent = '阅读中 · ' + elapsedSeconds + ' 秒';
+        } else {
+          var mins = Math.floor(elapsedSeconds / 60);
+          var secs = elapsedSeconds % 60;
+          timerEl.textContent = '阅读中 · ' + mins + ' 分 ' + secs + ' 秒';
+        }
+      }
+      setInterval(function () {
+        if (!document.hidden) {
+          elapsedSeconds += 1;
+          renderTimer();
+        }
+      }, 1000);
+
+      // 2. 已读进度管理
       function getDoneSet() {
         try {
           var arr = JSON.parse(localStorage.getItem(doneKey) || '[]');
@@ -365,16 +643,32 @@ const shortSha = course.source.commit.slice(0, 7);
           a.classList.toggle('done', doneSet.has(id));
         });
 
+        var isDone = doneSet.has(chapterId);
         var doneBtn = document.getElementById('toggle-done-btn');
         var doneIcon = document.getElementById('toggle-done-icon');
         var doneLabel = document.getElementById('toggle-done-label');
-        var isDone = doneSet.has(chapterId);
+        var railDoneBtn = document.getElementById('rail-done-btn');
         if (doneBtn) doneBtn.classList.toggle('is-done', isDone);
         if (doneIcon) doneIcon.textContent = isDone ? '✓' : '○';
         if (doneLabel) doneLabel.textContent = isDone ? '本节已读' : '标记本节已读';
+        if (railDoneBtn) railDoneBtn.classList.toggle('is-accent', isDone);
       }
 
-      // 1. 记录最近阅读
+      function toggleCurrentDone() {
+        var set = getDoneSet();
+        if (set.has(chapterId)) set.delete(chapterId);
+        else set.add(chapterId);
+        saveDoneSet(set);
+        syncProgressUI();
+      }
+
+      var toggleBtn = document.getElementById('toggle-done-btn');
+      var railDoneBtn = document.getElementById('rail-done-btn');
+      if (toggleBtn) toggleBtn.addEventListener('click', toggleCurrentDone);
+      if (railDoneBtn) railDoneBtn.addEventListener('click', toggleCurrentDone);
+      syncProgressUI();
+
+      // 3. 记录最近阅读
       try {
         localStorage.setItem(
           lastReadKey,
@@ -383,26 +677,86 @@ const shortSha = course.source.commit.slice(0, 7);
             courseTitle: courseTitle,
             chapterId: chapterId,
             chapterTitle: chapterTitle,
-            url: '/course/' + courseSlug + '/' + chapterId + '/',
+            url: currentUrl,
             updatedAt: Date.now(),
           }),
         );
       } catch (e) {}
 
-      // 2. 标记已读切换
-      var toggleBtn = document.getElementById('toggle-done-btn');
-      if (toggleBtn) {
-        toggleBtn.addEventListener('click', function () {
-          var set = getDoneSet();
-          if (set.has(chapterId)) set.delete(chapterId);
-          else set.add(chapterId);
-          saveDoneSet(set);
-          syncProgressUI();
+      // 4. 稍后阅读书签管理
+      function getBookmarks() {
+        try {
+          var arr = JSON.parse(localStorage.getItem(bookmarksKey) || '[]');
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveBookmarks(list) {
+        try {
+          localStorage.setItem(bookmarksKey, JSON.stringify(list.slice(0, 30)));
+        } catch (e) {}
+      }
+
+      function syncBookmarksUI() {
+        var list = getBookmarks();
+        var exists = list.some(function (b) { return b.url === currentUrl; });
+        var railBmBtn = document.getElementById('rail-bookmark-btn');
+        var toggleBmBtn = document.getElementById('toggle-bookmark-btn');
+        var listEl = document.getElementById('bookmark-list');
+        if (railBmBtn) railBmBtn.classList.toggle('is-accent', exists);
+        if (toggleBmBtn) {
+          toggleBmBtn.textContent = exists ? '✓ 已加入书签（点击移除）' : '+ 收藏当前章节';
+          toggleBmBtn.classList.toggle('saved', exists);
+        }
+        if (listEl) {
+          if (!list.length) {
+            listEl.innerHTML = '<div style="padding:14px 6px;text-align:center;color:var(--ink-muted);font-size:12.5px;">暂无收藏书签</div>';
+          } else {
+            listEl.innerHTML = list
+              .map(function (b) {
+                return (
+                  '<a class="lr-pop-chapter' +
+                  (b.url === currentUrl ? ' active' : '') +
+                  '" href="' +
+                  b.url +
+                  '">' +
+                  '<span style="font-size:11px;color:var(--ink-muted);display:block;">' +
+                  b.courseTitle +
+                  '</span>' +
+                  '<span>' +
+                  b.chapterTitle +
+                  '</span></a>'
+                );
+              })
+              .join('');
+          }
+        }
+      }
+
+      var toggleBmBtn = document.getElementById('toggle-bookmark-btn');
+      if (toggleBmBtn) {
+        toggleBmBtn.addEventListener('click', function () {
+          var list = getBookmarks();
+          var idx = list.findIndex(function (b) { return b.url === currentUrl; });
+          if (idx >= 0) {
+            list.splice(idx, 1);
+          } else {
+            list.unshift({
+              url: currentUrl,
+              courseTitle: courseTitle,
+              chapterTitle: chapterTitle,
+              savedAt: Date.now(),
+            });
+          }
+          saveBookmarks(list);
+          syncBookmarksUI();
         });
       }
-      syncProgressUI();
+      syncBookmarksUI();
 
-      // 3. 顶部阅读进度条 + 滚到底自动标记已读
+      // 5. 顶部进度条 + 滚到底自动标记已读
       var progressBar = document.getElementById('reading-progress-bar');
       var autoMarked = false;
       window.addEventListener(
@@ -425,50 +779,139 @@ const shortSha = course.source.commit.slice(0, 7);
         { passive: true },
       );
 
-      // 4. 阅读宽度与字号调节（桌面端 + 移动端同步）
-      var widths = [
-        { val: 840, label: '宽度：标准' },
-        { val: 1020, label: '宽度：宽屏' },
-        { val: 1200, label: '宽度：超宽' },
-      ];
-      var widthBtn = document.getElementById('width-cycle-btn');
-      var curWidth = Number(localStorage.getItem('lf_reader_width') || 840);
-      var wIdx = Math.max(0, widths.findIndex(function (w) { return w.val === curWidth; }));
-      if (widthBtn) {
-        widthBtn.textContent = widths[wIdx].label;
-        widthBtn.addEventListener('click', function () {
-          wIdx = (wIdx + 1) % widths.length;
-          document.documentElement.style.setProperty('--reader-max-width', widths[wIdx].val + 'px');
-          widthBtn.textContent = widths[wIdx].label;
-          try { localStorage.setItem('lf_reader_width', String(widths[wIdx].val)); } catch (e) {}
-        });
-      }
-
+      // 6. 字体（宋体衬线 / 黑体无衬线）、字号与版心宽度
       var curFont = Number(localStorage.getItem('lf_reader_font') || 16);
       var mobileFontVal = document.getElementById('mobile-font-val');
+      var desktopFontVal = document.getElementById('desktop-font-val');
       function applyFont(size) {
         curFont = Math.min(20, Math.max(14, size));
         document.documentElement.style.setProperty('--reader-font-size', curFont + 'px');
         if (mobileFontVal) mobileFontVal.textContent = curFont + 'px';
+        if (desktopFontVal) desktopFontVal.textContent = curFont + 'px';
         try { localStorage.setItem('lf_reader_font', String(curFont)); } catch (e) {}
       }
       applyFont(curFont);
 
-      var decBtn = document.getElementById('font-dec-btn');
-      var incBtn = document.getElementById('font-inc-btn');
-      var mDecBtn = document.getElementById('mobile-font-dec');
-      var mIncBtn = document.getElementById('mobile-font-inc');
-      if (decBtn) decBtn.addEventListener('click', function () { applyFont(curFont - 1); });
-      if (incBtn) incBtn.addEventListener('click', function () { applyFont(curFont + 1); });
-      if (mDecBtn) mDecBtn.addEventListener('click', function () { applyFont(curFont - 1); });
-      if (mIncBtn) mIncBtn.addEventListener('click', function () { applyFont(curFont + 1); });
+      ['font-dec-btn', 'mobile-font-dec'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', function () { applyFont(curFont - 1); });
+      });
+      ['font-inc-btn', 'mobile-font-inc'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', function () { applyFont(curFont + 1); });
+      });
 
-      // 5. 移动端目录抽屉 + 底部小节/排版弹层统一控制
+      function applyFontFamily(family) {
+        var val = family === 'sans' ? 'sans' : 'serif';
+        document.documentElement.setAttribute('data-reader-font', val);
+        try { localStorage.setItem('lf_reader_family', val); } catch (e) {}
+        document.querySelectorAll('[data-set-font-family]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-set-font-family') === val);
+        });
+      }
+      applyFontFamily(localStorage.getItem('lf_reader_family') || 'serif');
+      document.querySelectorAll('[data-set-font-family]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyFontFamily(btn.getAttribute('data-set-font-family') || 'serif');
+        });
+      });
+
+      function applyWidth(px) {
+        var w = Number(px) || 760;
+        document.documentElement.style.setProperty('--reader-max-width', w + 'px');
+        try { localStorage.setItem('lf_reader_width', String(w)); } catch (e) {}
+        document.querySelectorAll('[data-set-width]').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.getAttribute('data-set-width')) === w);
+        });
+      }
+      applyWidth(localStorage.getItem('lf_reader_width') || 760);
+      document.querySelectorAll('[data-set-width]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyWidth(btn.getAttribute('data-set-width'));
+        });
+      });
+
+      // 7. 桌面端左侧大纲折叠 & 右侧工具栏折叠与浮窗
+      var workspace = document.getElementById('lr-workspace');
+      var collapseLeftBtn = document.getElementById('lr-collapse-left-btn');
+      var expandLeftBtn = document.getElementById('lr-expand-left-btn');
+      var collapseRightBtn = document.getElementById('lr-collapse-right-btn');
+      var rightRail = document.getElementById('lr-right-rail');
+
+      if (collapseLeftBtn && workspace) {
+        collapseLeftBtn.addEventListener('click', function () {
+          workspace.classList.add('left-collapsed');
+        });
+      }
+      if (expandLeftBtn && workspace) {
+        expandLeftBtn.addEventListener('click', function () {
+          workspace.classList.remove('left-collapsed');
+        });
+      }
+      if (collapseRightBtn && rightRail && workspace) {
+        collapseRightBtn.addEventListener('click', function () {
+          rightRail.classList.toggle('collapsed');
+          workspace.classList.toggle('right-collapsed');
+        });
+      }
+
+      var railButtons = document.querySelectorAll('[data-rail-panel]');
+      var railPopovers = document.querySelectorAll('.lr-rail-popover');
+      function closeRailPopovers() {
+        railPopovers.forEach(function (p) { p.classList.remove('open'); });
+        railButtons.forEach(function (b) { b.classList.remove('active'); });
+      }
+      railButtons.forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var name = btn.getAttribute('data-rail-panel');
+          var panel = document.getElementById('rail-panel-' + name);
+          if (!panel) return;
+          var isOpen = panel.classList.contains('open');
+          closeRailPopovers();
+          if (!isOpen) {
+            panel.classList.add('open');
+            btn.classList.add('active');
+            if (window.__syncThemeUI) window.__syncThemeUI();
+          }
+        });
+      });
+      railPopovers.forEach(function (p) {
+        p.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var target = e.target && e.target.closest ? e.target.closest('[data-set-theme]') : null;
+          if (target && window.__setTheme) {
+            window.__setTheme(target.getAttribute('data-set-theme') || 'light');
+          }
+        });
+      });
+      document.querySelectorAll('[data-close-rail-pop]').forEach(function (btn) {
+        btn.addEventListener('click', closeRailPopovers);
+      });
+      document.addEventListener('click', closeRailPopovers);
+
+      // 搜索与回顶按钮
+      ['lr-outline-search-btn', 'rail-search-btn'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', function () {
+            closeRailPopovers();
+            if (window.__openGlobalSearch) window.__openGlobalSearch('');
+          });
+        }
+      });
+      var topBtn = document.getElementById('rail-top-btn');
+      if (topBtn) {
+        topBtn.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // 8. 移动端抽屉与底部弹层
       var sidebar = document.getElementById('outline-sidebar');
       var backdrop = document.getElementById('mobile-backdrop');
       var tocSheet = document.getElementById('mobile-toc-sheet');
       var styleSheet = document.getElementById('mobile-style-sheet');
-      var mobileToggle = document.getElementById('mobile-outline-toggle');
       var outlineCloseBtn = document.getElementById('outline-close-btn');
       var dockOutlineBtn = document.getElementById('dock-outline-btn');
       var dockTocBtn = document.getElementById('dock-toc-btn');
@@ -490,8 +933,9 @@ const shortSha = course.source.commit.slice(0, 7);
         panel.classList.add('open');
         if (backdrop) backdrop.classList.add('open');
         document.body.classList.add('mobile-modal-open');
+        if (window.__syncThemeUI) window.__syncThemeUI();
         if (panel === sidebar) {
-          var activeItem = sidebar.querySelector('.outline-item-link.active');
+          var activeItem = sidebar.querySelector('.lr-chapter-link.active');
           if (activeItem) {
             setTimeout(function () {
               activeItem.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -500,7 +944,6 @@ const shortSha = course.source.commit.slice(0, 7);
         }
       }
 
-      if (mobileToggle) mobileToggle.addEventListener('click', function () { openMobilePanel(sidebar); });
       if (dockOutlineBtn) dockOutlineBtn.addEventListener('click', function () { openMobilePanel(sidebar); });
       if (dockTocBtn) dockTocBtn.addEventListener('click', function () { openMobilePanel(tocSheet); });
       if (dockStyleBtn) dockStyleBtn.addEventListener('click', function () { openMobilePanel(styleSheet); });
@@ -513,16 +956,13 @@ const shortSha = course.source.commit.slice(0, 7);
         a.addEventListener('click', closeAllMobilePanels);
       });
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeAllMobilePanels();
+        if (e.key === 'Escape') {
+          closeAllMobilePanels();
+          closeRailPopovers();
+        }
       });
 
-      // 同步移动端排版抽屉的主题高亮
-      var curTheme = document.documentElement.getAttribute('data-theme') || 'light';
-      document.querySelectorAll('.mobile-theme-card[data-set-theme]').forEach(function (btn) {
-        btn.classList.toggle('active', btn.getAttribute('data-set-theme') === curTheme);
-      });
-
-      // 6. 代码块一键复制
+      // 9. 代码块一键复制
       document.querySelectorAll('#markdown-prose pre.shiki').forEach(function (pre) {
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -539,7 +979,7 @@ const shortSha = course.source.commit.slice(0, 7);
         pre.appendChild(btn);
       });
 
-      // 7. 右侧 TOC 滚动高亮
+      // 10. 左侧内嵌小节目录滚动高亮
       var tocLinks = Array.from(document.querySelectorAll('[data-toc-id]'));
       if (tocLinks.length && 'IntersectionObserver' in window) {
         var headings = tocLinks
@@ -556,10 +996,12 @@ const shortSha = course.source.commit.slice(0, 7);
               }
             });
           },
-          { rootMargin: '-80px 0px -70% 0px' },
+          { rootMargin: '-64px 0px -70% 0px' },
         );
         headings.forEach(function (h) { observer.observe(h); });
       }
+
+      if (window.__syncThemeUI) window.__syncThemeUI();
     })();
   </script>
 </BaseLayout>
