@@ -18,7 +18,18 @@ const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const SHA_RE = /^[0-9a-f]{40}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_LEVELS = new Set(['入门', '进阶', '实战']);
-const VALID_TONES = new Set(['blue', 'teal', 'slate', 'indigo', 'amber']);
+const VALID_TONES = new Set([
+  'blue',
+  'crimson',
+  'ochre',
+  'taupe',
+  'teal',
+  'charcoal',
+  'navy',
+  'indigo',
+  'slate',
+  'amber',
+]);
 
 function githubHeaders() {
   const headers = {

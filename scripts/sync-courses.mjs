@@ -9,7 +9,12 @@
  *   node scripts/sync-courses.mjs --force   # 强制重新拉取全部课程
  */
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 const ROOT = process.cwd();
 const COURSES_DIR = path.join(ROOT, 'courses');
@@ -59,20 +64,100 @@ async function fetchRawText(repo, commit, repoPath) {
   return res.text();
 }
 
-async function fetchRepoTree(repo, commit) {
-  const url = `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`;
-  const res = await fetch(url, { headers: githubHeaders() });
-  if (!res.ok) {
-    throw new Error(`读取 GitHub 目录树失败 ${repo}@${commit} (HTTP ${res.status})`);
+async function walkMarkdownFiles(dir, prefix = '') {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const results = [];
+  for (const ent of entries) {
+    const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) {
+      const nested = await walkMarkdownFiles(full, rel);
+      results.push(...nested);
+    } else if (ent.isFile() && ent.name.toLowerCase().endsWith('.md')) {
+      results.push(rel);
+    }
   }
-  const data = await res.json();
-  return (data.tree || []).filter((item) => item.type === 'blob').map((item) => item.path);
+  return results;
+}
+
+/**
+ * 通过 codeload.github.com 下载锁定 Commit 的 tar.gz 并仅解压 .md 文件（不消耗 api.github.com 限流）
+ */
+async function loadRepoMarkdownViaTarball(repo, commit) {
+  const url = `https://codeload.github.com/${repo}/tar.gz/${commit}`;
+  const res = await fetch(url, { headers: { 'User-Agent': 'logic-courses-sync' } });
+  if (!res.ok) {
+    throw new Error(`下载快照归档失败 ${url} (HTTP ${res.status})`);
+  }
+
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lc-sync-'));
+  const tarPath = path.join(tmpDir, 'repo.tar.gz');
+  const extractDir = path.join(tmpDir, 'out');
+
+  try {
+    const buf = Buffer.from(await res.arrayBuffer());
+    await fs.writeFile(tarPath, buf);
+    await fs.mkdir(extractDir, { recursive: true });
+
+    // 仅解压 .md/.MD 文件，跳过大图和二进制文件，兼顾速度与体积
+    await execFileAsync('tar', [
+      '-xzf',
+      tarPath,
+      '-C',
+      extractDir,
+      '--strip-components=1',
+      '--wildcards',
+      '--ignore-case',
+      '*.md',
+    ]).catch(async () => {
+      // 某些 tar 版本不支持 --wildcards/--ignore-case，回退全量解压
+      await execFileAsync('tar', ['-xzf', tarPath, '-C', extractDir, '--strip-components=1']);
+    });
+
+    const mdPaths = await walkMarkdownFiles(extractDir);
+    const fileMap = new Map();
+    for (const rel of mdPaths) {
+      const text = await fs.readFile(path.join(extractDir, rel), 'utf8');
+      fileMap.set(rel, text);
+    }
+    return {
+      allPaths: mdPaths,
+      readText: async (repoPath) => {
+        if (fileMap.has(repoPath)) return fileMap.get(repoPath);
+        return fetchRawText(repo, commit, repoPath);
+      },
+    };
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/**
+ * 优先使用带 Token 的 GitHub Tree API；若无 Token 或遇到 403/429 限流，自动切换 codeload 快照归档
+ */
+async function loadRepoSnapshot(repo, commit) {
+  if (process.env.GITHUB_TOKEN) {
+    const url = `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`;
+    const res = await fetch(url, { headers: githubHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      const allPaths = (data.tree || []).filter((item) => item.type === 'blob').map((item) => item.path);
+      return {
+        allPaths,
+        readText: (repoPath) => fetchRawText(repo, commit, repoPath),
+      };
+    }
+    if (res.status !== 403 && res.status !== 429) {
+      throw new Error(`读取 GitHub 目录树失败 ${repo}@${commit} (HTTP ${res.status})`);
+    }
+  }
+  return loadRepoMarkdownViaTarball(repo, commit);
 }
 
 /**
  * 尝试从 _sidebar.md 或 SUMMARY.md 解析作者编排的章节顺序与标题
  */
-async function parseSidebarOrder(repo, commit, rootPath, allRepoPaths, mdPaths) {
+async function parseSidebarOrder(readText, rootPath, allRepoPaths, mdPaths) {
   const candidates = [];
   if (rootPath) {
     candidates.push(`${rootPath}/_sidebar.md`, `${rootPath}/SUMMARY.md`);
@@ -85,7 +170,7 @@ async function parseSidebarOrder(repo, commit, rootPath, allRepoPaths, mdPaths) 
   if (!sidebarPath) return [];
 
   try {
-    const content = await fetchRawText(repo, commit, sidebarPath);
+    const content = await readText(sidebarPath);
     const sidebarDir = path.posix.dirname(sidebarPath);
     const ordered = [];
     const linkRe = /\[([^\]]+)\]\(([^)]+\.md(?:#[^)]*)?)\)/gi;
@@ -299,7 +384,7 @@ async function syncSingleCourse(manifest, cachedCourse, force) {
   }
 
   console.log(`  ↓ 同步课程：${manifest.slug} <- ${repo}@${commit.slice(0, 7)}`);
-  const allPaths = await fetchRepoTree(repo, commit);
+  const { allPaths, readText } = await loadRepoSnapshot(repo, commit);
 
   const rootPrefix = cleanRoot ? `${cleanRoot}/` : '';
   const includePatterns = manifest.source.includePatterns || [];
@@ -321,7 +406,7 @@ async function syncSingleCourse(manifest, cachedCourse, force) {
     return true;
   });
 
-  const sidebarItems = await parseSidebarOrder(repo, commit, cleanRoot, allPaths, mdPaths);
+  const sidebarItems = await parseSidebarOrder(readText, cleanRoot, allPaths, mdPaths);
   const sidebarMap = new Map(sidebarItems.map((item, idx) => [item.path, { idx, title: item.title }]));
 
   const sortedPaths = [...mdPaths].sort((a, b) => {
@@ -339,7 +424,7 @@ async function syncSingleCourse(manifest, cachedCourse, force) {
   const selectedPaths = sortedPaths.slice(0, maxChapters);
 
   const chapters = await runPool(selectedPaths, 6, async (repoPath, index) => {
-    const rawMd = await fetchRawText(repo, commit, repoPath);
+    const rawMd = await readText(repoPath);
     const markdown = rewriteRelativeAssets(rawMd, repo, manifest.source.branch || 'main', commit, repoPath);
     const sidebarTitle = sidebarMap.get(repoPath)?.title;
     const title = extractTitle(markdown, repoPath, sidebarTitle);

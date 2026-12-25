@@ -1,13 +1,14 @@
 {
   "slug": "happy-llm",
   "title": "Happy-LLM：从零开始构建大模型",
+  "subtitle": "手写 Transformer、预训练与对齐",
   "description": "Datawhale 开源大模型系统教程，从 NLP 基础、Transformer 架构、预训练语言模型一路讲到手写训练、微调对齐与大模型强化学习。",
   "category": "ai",
   "level": "进阶",
   "tags": ["LLM", "Transformer", "PyTorch", "强化学习"],
   "license": "CC-BY-NC-SA-4.0",
   "author": "Datawhale",
-  "coverTone": "blue",
+  "coverTone": "ochre",
   "source": {
     "repo": "datawhalechina/happy-llm",
     "branch": "main",
@@ -16,6 +17,6 @@
     "entryFile": "前言.md",
     "maxChapters": 24
   },
-  "submittedBy": "站长精选",
+  "submittedBy": "精选收录",
   "submittedAt": "2026-12-25"
 }

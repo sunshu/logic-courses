@@ -39,7 +39,17 @@ export interface CourseItem {
   tags?: string[];
   license?: string;
   author?: string;
-  coverTone?: 'blue' | 'teal' | 'slate' | 'indigo' | 'amber';
+  coverTone?:
+    | 'blue'
+    | 'crimson'
+    | 'ochre'
+    | 'taupe'
+    | 'teal'
+    | 'charcoal'
+    | 'navy'
+    | 'indigo'
+    | 'slate'
+    | 'amber';
   source: CourseSource;
   submittedBy?: string;
   submittedAt: string;

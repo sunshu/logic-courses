@@ -6,57 +6,49 @@ import { SITE } from '../site.config';
 const catalog = loadCatalog();
 const { categories, courses } = catalog;
 const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
-const totalHours = Math.max(
-  1,
-  Math.round(courses.reduce((sum, c) => sum + c.totalMinutes, 0) / 60),
-);
 ---
 
 <BaseLayout title={`${SITE.name} · ${SITE.tagline}`} activeNav="home">
-  <main class="container">
-    <section class="hero-section">
-      <div class="hero-card">
-        <div>
-          <h1 class="hero-title">{SITE.tagline}</h1>
-          <p class="hero-desc">{SITE.description}</p>
-          <form id="hero-search-form" class="hero-search-box" role="search">
-            <svg class="hero-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              type="search"
-              id="hero-search-input"
-              class="hero-search-input"
-              placeholder="筛选教材，或按回车检索全站章节内容..."
-              aria-label="搜索教材和章节"
-            />
-            <button type="submit" class="hero-search-btn">搜全文</button>
-          </form>
-        </div>
+  <main class="container catalog-page">
+    <!-- 居中极简 Hero（参考逻辑帧教材页的留白与聚焦排版） -->
+    <section class="catalog-hero">
+      <h1 class="catalog-hero-title">{SITE.name}</h1>
+      <p class="catalog-hero-sub">
+        精选 {courses.length} 部 GitHub 开源教程 · {totalChapters} 篇章节全文检索 · 纯净护眼阅读
+      </p>
 
-        <div class="hero-stats">
-          <div class="stat-tile">
-            <div class="stat-value">{courses.length}</div>
-            <div class="stat-label">已审核上架教材</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-value">{totalChapters}</div>
-            <div class="stat-label">可检索精选章节</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-value">{totalHours}h+</div>
-            <div class="stat-label">沉浸阅读体量</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-value">Commit 锁定</div>
-            <div class="stat-label">AI 初审 + 人工终审</div>
-          </div>
-        </div>
+      <form id="hero-search-form" class="catalog-search-form" role="search">
+        <input
+          type="search"
+          id="hero-search-input"
+          class="catalog-search-input"
+          placeholder="搜索课程名、标签，或按回车检索全站章节正文..."
+          aria-label="搜索课程和章节"
+        />
+        <button type="submit" class="catalog-search-submit" aria-label="全站全文检索" title="全站全文检索">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </button>
+      </form>
+
+      <div class="category-tabs centered" role="tablist" aria-label="课程分类">
+        {categories.map((cat) => (
+          <button
+            type="button"
+            role="tab"
+            class:list={['cat-tab', { active: cat.id === 'all' }]}
+            data-category={cat.id}
+            data-label={cat.label}
+          >
+            {cat.label}
+          </button>
+        ))}
       </div>
     </section>
 
-    <!-- 最近阅读续读条（有记录时由本地脚本自动展示） -->
+    <!-- 最近阅读续读条（有阅读记录时自动显示） -->
     <section id="continue-bar" class="continue-bar" style="display:none;" aria-label="继续阅读">
       <div class="continue-meta">
         <span class="continue-badge">上次阅读</span>
@@ -65,35 +57,25 @@ const totalHours = Math.max(
       <a id="continue-link" href="/" class="continue-action">继续阅读 →</a>
     </section>
 
-    <section aria-label="课程分类与列表">
-      <div class="filter-toolbar">
-        <div class="category-tabs" role="tablist">
-          {categories.map((cat) => (
-            <button
-              type="button"
-              role="tab"
-              class:list={['cat-tab', { active: cat.id === 'all' }]}
-              data-category={cat.id}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        <a href="/submit/" class="toolbar-right-link">
-          + 推荐 GitHub 开源课程
-        </a>
+    <!-- 课程列表区 -->
+    <section class="catalog-section" aria-label="全部课程">
+      <div class="section-head">
+        <h2 id="section-title" class="section-title">全部课程</h2>
+        <span id="section-count" class="section-count">{courses.length} 部课程</span>
       </div>
 
-      <div id="course-grid" class="course-grid">
+      <div id="course-grid" class="book-grid">
         {courses.map((course) => {
           const catLabel = getCategoryLabel(course.category);
           const shortSha = course.source.commit.slice(0, 7);
+          const authorName = course.author || course.source.repo.split('/')[0];
+          const estHours = Math.max(1, Math.round(course.totalMinutes / 60));
           const searchBlob = [
             course.title,
+            course.subtitle || '',
             course.description,
             catLabel,
-            course.author || '',
+            authorName,
             course.source.repo,
             ...(course.tags || []),
           ]
@@ -103,43 +85,39 @@ const totalHours = Math.max(
           return (
             <a
               href={`/course/${course.slug}/`}
-              class="course-card"
+              class="book-card"
               data-course-card={course.slug}
               data-category={course.category}
               data-chapters={course.chapters.length}
               data-search={searchBlob}
             >
-              <div class="course-card-banner" data-tone={course.coverTone || 'blue'}>
-                <div class="course-card-top">
-                  <span class="course-cat-pill">{catLabel}</span>
-                  <span class="course-level">{course.level || '入门'}</span>
+              <!-- 书籍彩色封面头 -->
+              <div class="book-cover" data-tone={course.coverTone || 'indigo'}>
+                <div class="book-cover-top">
+                  <span class="book-cover-title">{course.title}</span>
+                  {course.subtitle && <span class="book-cover-sub">{course.subtitle}</span>}
                 </div>
-                <h2 class="course-card-title">{course.title}</h2>
+                <div class="book-cover-bottom">
+                  <span class="book-cover-badge">{course.level || '入门'}</span>
+                  <span class="book-cover-sha">@{shortSha}</span>
+                </div>
               </div>
 
-              <div class="course-card-body">
-                <p class="course-card-desc">{course.description}</p>
+              <!-- 卡片白底信息区 -->
+              <div class="book-body">
+                <div class="book-title-row">
+                  <span class="book-cat-tag">{catLabel}</span>
+                  <h3 class="book-name">{course.title}</h3>
+                </div>
+                <p class="book-desc">{course.description}</p>
 
-                {course.tags && course.tags.length > 0 && (
-                  <div class="course-tags">
-                    {course.tags.map((tag) => (
-                      <span class="course-tag">{tag}</span>
-                    ))}
-                  </div>
-                )}
+                <div class="book-progress-track" data-card-progress-wrap={course.slug} style="display:none;">
+                  <div class="course-progress-fill" data-card-progress={course.slug}></div>
+                </div>
 
-                <div class="course-progress-wrap">
-                  <div class="course-progress-track">
-                    <div class="course-progress-fill" data-card-progress={course.slug}></div>
-                  </div>
-                  <div class="course-card-footer">
-                    <span>
-                      {course.chapters.length} 节 · 约 {Math.max(1, Math.round(course.totalMinutes / 60))} 小时
-                    </span>
-                    <span class="commit-pill" title={`源仓库 ${course.source.repo}@${course.source.commit}`}>
-                      @{shortSha}
-                    </span>
-                  </div>
+                <div class="book-footer">
+                  <span class="book-free-meta">开源免费 · {course.chapters.length} 节</span>
+                  <span class="book-author">{authorName} · 约 {estHours}h</span>
                 </div>
               </div>
             </a>
@@ -147,11 +125,11 @@ const totalHours = Math.max(
         })}
 
         <div id="course-empty" class="empty-state" style="display:none;">
-          <p style="margin:0 0 10px; font-size:15px; color:var(--ink-heading); font-weight:600;">
-            当前筛选条件下暂无教材
+          <p style="margin:0 0 8px; font-size:15px; color:var(--ink-heading); font-weight:600;">
+            当前筛选条件下暂无匹配课程
           </p>
           <p style="margin:0; font-size:13.5px;">
-            你可以按 <kbd>Enter</kbd> 检索全站章节正文，或者 <a href="/submit/" style="color:var(--brand); text-decoration:underline;">投稿你喜欢的 GitHub 课程</a>。
+            按回车或点击搜索按钮可检索全站 {totalChapters} 篇章节正文内容。
           </p>
         </div>
       </div>
@@ -165,7 +143,10 @@ const totalHours = Math.max(
       var emptyBox = document.getElementById('course-empty');
       var heroInput = document.getElementById('hero-search-input');
       var heroForm = document.getElementById('hero-search-form');
+      var sectionTitle = document.getElementById('section-title');
+      var sectionCount = document.getElementById('section-count');
       var activeCat = 'all';
+      var activeLabel = '全部课程';
 
       function applyFilter() {
         var q = ((heroInput && heroInput.value) || '').trim().toLowerCase();
@@ -177,6 +158,12 @@ const totalHours = Math.max(
           card.style.display = show ? '' : 'none';
           if (show) visibleCount++;
         });
+        if (sectionTitle) {
+          sectionTitle.textContent = q ? '筛选结果' : activeLabel;
+        }
+        if (sectionCount) {
+          sectionCount.textContent = visibleCount + ' 部课程';
+        }
         if (emptyBox) {
           emptyBox.style.display = visibleCount === 0 ? '' : 'none';
         }
@@ -185,6 +172,8 @@ const totalHours = Math.max(
       tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
           activeCat = tab.getAttribute('data-category') || 'all';
+          var rawLabel = tab.getAttribute('data-label') || '全部';
+          activeLabel = activeCat === 'all' ? '全部课程' : rawLabel;
           tabs.forEach(function (t) {
             t.classList.toggle('active', t === tab);
           });
@@ -205,14 +194,16 @@ const totalHours = Math.max(
         });
       }
 
-      // 读取每门课本地阅读进度条
+      // 展示每门课本地已读进度条
       cards.forEach(function (card) {
         var slug = card.getAttribute('data-course-card');
         var total = Number(card.getAttribute('data-chapters') || 0);
         try {
           var done = JSON.parse(localStorage.getItem('lf_done_' + slug) || '[]');
           if (Array.isArray(done) && total > 0 && done.length > 0) {
+            var wrap = card.querySelector('[data-card-progress-wrap="' + slug + '"]');
             var bar = card.querySelector('[data-card-progress="' + slug + '"]');
+            if (wrap) wrap.style.display = '';
             if (bar) {
               bar.style.width = Math.min(100, Math.round((done.length / total) * 100)) + '%';
             }

@@ -1,9 +1,7 @@
 [
-  { "id": "all", "label": "全部教材" },
+  { "id": "all", "label": "全部" },
   { "id": "ai", "label": "AI 与大模型" },
-  { "id": "frontend", "label": "前端与交互" },
-  { "id": "backend", "label": "后端与架构" },
-  { "id": "systems", "label": "系统与算法" },
-  { "id": "tools", "label": "工程与工具" },
-  { "id": "general", "label": "通识专栏" }
+  { "id": "frontend", "label": "前端与语言" },
+  { "id": "systems", "label": "系统与底层" },
+  { "id": "tools", "label": "运维与工程" }
 ]

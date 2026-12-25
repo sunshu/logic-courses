@@ -1,13 +1,14 @@
 {
   "slug": "llm-universe",
-  "title": "动手学大模型应用开发（LLM Universe）",
+  "title": "动手学大模型应用开发",
+  "subtitle": "RAG 检索增强与个人知识库实战",
   "description": "面向开发者的开源大模型应用实战教材，系统涵盖 LLM API 调用、向量数据库、RAG 检索增强生成与完整知识库助手案例。",
   "category": "ai",
   "level": "入门",
   "tags": ["RAG", "LangChain", "知识库", "实战"],
   "license": "Apache-2.0",
   "author": "Datawhale",
-  "coverTone": "indigo",
+  "coverTone": "taupe",
   "source": {
     "repo": "datawhalechina/llm-universe",
     "branch": "main",
@@ -16,6 +17,6 @@
     "entryFile": "README.md",
     "maxChapters": 24
   },
-  "submittedBy": "站长精选",
+  "submittedBy": "精选收录",
   "submittedAt": "2026-12-25"
 }

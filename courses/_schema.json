@@ -70,9 +70,9 @@
     },
     "coverTone": {
       "type": "string",
-      "enum": ["blue", "teal", "slate", "indigo", "amber"],
-      "default": "blue",
-      "description": "课程卡片主题色系"
+      "enum": ["blue", "crimson", "ochre", "taupe", "teal", "charcoal", "navy", "indigo", "slate", "amber"],
+      "default": "indigo",
+      "description": "课程封面主题色系"
     },
     "source": {
       "type": "object",

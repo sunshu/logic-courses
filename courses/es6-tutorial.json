@@ -1,6 +1,7 @@
 {
   "slug": "es6-tutorial",
   "title": "ECMAScript 6 入门教程",
+  "subtitle": "现代 JavaScript 核心语法精讲",
   "description": "阮一峰开源的现代 JavaScript 经典教程，全面、清晰地讲解 ES6+ 新语法特性，涵盖 Promise、Async、Proxy、Class 与模块化等核心概念。",
   "category": "frontend",
   "level": "入门",
@@ -16,6 +17,6 @@
     "entryFile": "intro.md",
     "maxChapters": 28
   },
-  "submittedBy": "站长精选",
+  "submittedBy": "精选收录",
   "submittedAt": "2026-12-25"
 }

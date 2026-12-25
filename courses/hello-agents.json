@@ -1,0 +1,23 @@
+{
+  "slug": "hello-agents",
+  "title": "Hello-Agents：从零开始构建智能体",
+  "subtitle": "从原理、架构到多智能体工程实践",
+  "description": "Datawhale 开源智能体系统教程，深入讲解 Agent 核心范式、工具调用、记忆系统、通信协议、Agentic-RL 与多智能体实战项目。",
+  "category": "ai",
+  "level": "进阶",
+  "tags": ["Agent", "智能体", "MCP", "多智能体"],
+  "license": "CC-BY-NC-SA-4.0",
+  "author": "Datawhale",
+  "coverTone": "crimson",
+  "source": {
+    "repo": "datawhalechina/hello-agents",
+    "branch": "main",
+    "commit": "8e7cfaac1449512e12d85d8bf10271bfa39a8b9e",
+    "rootPath": "docs",
+    "entryFile": "README.md",
+    "excludePatterns": ["Chapter", "_EN", "Preface"],
+    "maxChapters": 20
+  },
+  "submittedBy": "精选收录",
+  "submittedAt": "2026-12-25"
+}

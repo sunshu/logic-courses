@@ -67,22 +67,18 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
         <a href="/" class="brand-link" aria-label={SITE.name}>
           <span class="brand-mark" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <path d="M9 3v18" />
-              <path d="M13 9h4" />
-              <path d="M13 13h4" />
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
             </svg>
           </span>
-          <span>{SITE.name}</span>
-          <span class="brand-sub">GitHub Open</span>
+          <span class="brand-stack">
+            <span class="brand-title">{SITE.name}</span>
+            <span class="brand-en">{SITE.shortName}</span>
+          </span>
         </a>
 
         <nav class="header-nav" aria-label="主导航">
           <a href="/" class:list={['nav-link', { active: activeNav === 'home' || activeNav === 'reader' }]}>
-            教材库
-          </a>
-          <a href="/submit/" class:list={['nav-link', { active: activeNav === 'submit' }]}>
-            投稿课程
+            全部课程
           </a>
         </nav>
 
@@ -163,7 +159,7 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
     <footer class="site-footer">
       <div class="footer-inner">
         <div>
-          页面风格仿照并致敬
+          页面风格参考自
           <a
             href={SITE.inspiredByUrl}
             target="_blank"
@@ -172,12 +168,11 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
           >
             {SITE.inspiredByName}（www.logamee.com）
           </a>
-          ，与官方无隶属关系 · 所有教材源自公开 GitHub 仓库并锁定审核快照
+          ，与官方无隶属关系 · 所有教材均源自公开 GitHub 仓库并锁定快照
         </div>
         <div class="footer-links">
           <a href={SITE.inspiredByUrl} target="_blank" rel="noopener noreferrer">逻辑帧官网 ↗</a>
-          <a href="/submit/">投稿新课程</a>
-          <a href={takedownUrl} target="_blank" rel="noopener noreferrer">版权申诉 / 不良信息举报</a>
+          <a href={takedownUrl} target="_blank" rel="noopener noreferrer">版权申诉 / 反馈</a>
           <a href={repoUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </div>
@@ -263,12 +258,19 @@ const takedownUrl = `${repoUrl}/issues/new?template=takedown.yml`;
           });
           themePop.addEventListener('click', function (e) {
             e.stopPropagation();
+            var target = e.target && e.target.closest ? e.target.closest('[data-set-theme]') : null;
+            if (target) {
+              setTheme(target.getAttribute('data-set-theme') || 'light');
+              themePop.classList.remove('open');
+              themeBtn.setAttribute('aria-expanded', 'false');
+            }
           });
           document.addEventListener('click', function (e) {
             var target = e.target && e.target.closest ? e.target.closest('[data-set-theme]') : null;
             if (target) {
               setTheme(target.getAttribute('data-set-theme') || 'light');
               themePop.classList.remove('open');
+              themeBtn.setAttribute('aria-expanded', 'false');
             }
           });
           syncThemeUI();

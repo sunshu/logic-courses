@@ -1,0 +1,22 @@
+{
+  "slug": "typescript-tutorial",
+  "title": "TypeScript 系统入门教程",
+  "subtitle": "静态类型系统与工程化实践",
+  "description": "网道（WangDoc）开源 TypeScript 完整教程，循序渐进掌握类型推导、接口、泛型、装饰器、类型声明文件与编译配置。",
+  "category": "frontend",
+  "level": "入门",
+  "tags": ["TypeScript", "类型系统", "前端"],
+  "license": "CC-BY-SA-3.0",
+  "author": "wangdoc",
+  "coverTone": "navy",
+  "source": {
+    "repo": "wangdoc/typescript-tutorial",
+    "branch": "main",
+    "commit": "af3943a18219875aaef9af6b10ca756f2ab09841",
+    "rootPath": "docs",
+    "entryFile": "intro.md",
+    "maxChapters": 28
+  },
+  "submittedBy": "精选收录",
+  "submittedAt": "2026-12-25"
+}
