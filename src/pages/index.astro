@@ -14,7 +14,9 @@ const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
     <section class="catalog-hero">
       <h1 class="catalog-hero-title">{SITE.name}</h1>
       <p class="catalog-hero-sub">
-        精选 {courses.length} 部 GitHub 开源教程 · {totalChapters} 篇章节全文检索 · 纯净护眼阅读
+        {courses.length > 0
+          ? `精选 ${courses.length} 部数字课程 · ${totalChapters} 篇章节全文检索 · 纯净护眼阅读`
+          : '零数据库静态数字课程库 · 纯净护眼阅读与全站章节检索'}
       </p>
 
       <form id="hero-search-form" class="catalog-search-form" role="search">
@@ -116,7 +118,7 @@ const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
                 </div>
 
                 <div class="book-footer">
-                  <span class="book-free-meta">开源免费 · {course.chapters.length} 节</span>
+                  <span class="book-free-meta">免费阅读 · {course.chapters.length} 节</span>
                   <span class="book-author">{authorName} · 约 {estHours}h</span>
                 </div>
               </div>
@@ -124,12 +126,14 @@ const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
           );
         })}
 
-        <div id="course-empty" class="empty-state" style="display:none;">
-          <p style="margin:0 0 8px; font-size:15px; color:var(--ink-heading); font-weight:600;">
-            当前筛选条件下暂无匹配课程
+        <div id="course-empty" class="empty-state" style={courses.length === 0 ? '' : 'display:none;'}>
+          <p style="margin:0 0 8px; font-size:16px; color:var(--ink-heading); font-weight:600;">
+            {courses.length === 0 ? '课程库正在筹备中' : '当前筛选条件下暂无匹配课程'}
           </p>
           <p style="margin:0; font-size:13.5px;">
-            按回车或点击搜索按钮可检索全站 {totalChapters} 篇章节正文内容。
+            {courses.length === 0
+              ? '暂未收录外部课程，后续在 courses/ 目录添加你自己的课程清单后即可自动构建上架。'
+              : `按回车或点击搜索按钮可检索全站 ${totalChapters} 篇章节正文内容。`}
           </p>
         </div>
       </div>

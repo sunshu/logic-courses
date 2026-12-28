@@ -7,7 +7,7 @@ body:
     id: course-slug
     attributes:
       label: 涉及课程 Slug 或页面链接
-      placeholder: "例如：happy-llm 或 https://your-domain.com/course/happy-llm/"
+      placeholder: "例如：my-course 或 https://your-domain.com/course/my-course/"
     validations:
       required: true
   - type: dropdown

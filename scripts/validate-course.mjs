@@ -72,7 +72,7 @@ async function validateManifestFile(filePath, validCategories, checkRemote) {
   }
 
   if (typeof data.slug !== 'string' || !SLUG_RE.test(data.slug)) {
-    errors.push('slug 必须为小写字母、数字和短横线组合（例如 happy-llm）');
+    errors.push('slug 必须为小写字母、数字和短横线组合（例如 my-course）');
   } else if (`${data.slug}.json` !== baseName) {
     errors.push(`文件名 (${baseName}) 必须与 slug (${data.slug}.json) 一致`);
   }
