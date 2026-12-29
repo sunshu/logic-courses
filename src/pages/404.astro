@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout title={`页面未找到 · ${SITE.name}`} activeNav="home">
+  <main class="notfound-wrap">
+    <div class="notfound-card">
+      <span class="notfound-code">404 NOT FOUND</span>
+      <h1 style="margin:0 0 10px; font-size:22px; color:var(--ink-heading);">未找到该课程或章节页面</h1>
+      <p style="margin:0; font-size:14px; color:var(--ink-muted); line-height:1.65;">
+        该链接可能已变更或课程已下架，你可以返回课程库首页，或使用全站搜索查找目标内容。
+      </p>
+      <div class="notfound-actions">
+        <a href="/" class="primary-btn">返回课程库</a>
+        <button
+          type="button"
+          class="icon-btn"
+          style="height:40px; padding:0 16px;"
+          onclick="window.__openGlobalSearch && window.__openGlobalSearch('')"
+        >
+          搜索课程 (⌘K)
+        </button>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

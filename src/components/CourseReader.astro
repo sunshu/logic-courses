@@ -710,6 +710,13 @@ const charCount = Math.max(100, cleanCountText.length);
           toggleBmBtn.textContent = exists ? '✓ 已加入书签（点击移除）' : '+ 收藏当前章节';
           toggleBmBtn.classList.toggle('saved', exists);
         }
+        function escHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
         if (listEl) {
           if (!list.length) {
             listEl.innerHTML = '<div style="padding:14px 6px;text-align:center;color:var(--ink-muted);font-size:12.5px;">暂无收藏书签</div>';
@@ -720,13 +727,13 @@ const charCount = Math.max(100, cleanCountText.length);
                   '<a class="lr-pop-chapter' +
                   (b.url === currentUrl ? ' active' : '') +
                   '" href="' +
-                  b.url +
+                  escHtml(b.url) +
                   '">' +
                   '<span style="font-size:11px;color:var(--ink-muted);display:block;">' +
-                  b.courseTitle +
+                  escHtml(b.courseTitle) +
                   '</span>' +
                   '<span>' +
-                  b.chapterTitle +
+                  escHtml(b.chapterTitle) +
                   '</span></a>'
                 );
               })
@@ -756,9 +763,27 @@ const charCount = Math.max(100, cleanCountText.length);
       }
       syncBookmarksUI();
 
-      // 5. 顶部进度条 + 滚到底自动标记已读
+      // 桌面端加载时自动让左侧大纲定位到当前章节
+      var desktopActiveLink = document.querySelector('#outline-sidebar .lr-chapter-link.active');
+      if (desktopActiveLink && window.innerWidth > 980) {
+        desktopActiveLink.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+
+      // 恢复上次本节滚动阅读位置（无锚点跳转时生效）
+      var scrollPosKey = 'lf_pos_' + courseSlug + '_' + chapterId;
+      if (!window.location.hash) {
+        try {
+          var savedY = Number(localStorage.getItem(scrollPosKey) || 0);
+          if (savedY > 120) {
+            window.scrollTo({ top: savedY, behavior: 'instant' });
+          }
+        } catch (e) {}
+      }
+
+      // 5. 顶部进度条 + 记忆滚动位置 + 滚到底自动标记已读
       var progressBar = document.getElementById('reading-progress-bar');
       var autoMarked = false;
+      var saveScrollTimer = null;
       window.addEventListener(
         'scroll',
         function () {
@@ -766,6 +791,12 @@ const charCount = Math.max(100, cleanCountText.length);
           var maxScroll = doc.scrollHeight - doc.clientHeight;
           var ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 1;
           if (progressBar) progressBar.style.width = (ratio * 100).toFixed(1) + '%';
+          if (saveScrollTimer) clearTimeout(saveScrollTimer);
+          saveScrollTimer = setTimeout(function () {
+            try {
+              localStorage.setItem(scrollPosKey, String(Math.round(window.scrollY)));
+            } catch (e) {}
+          }, 250);
           if (ratio > 0.88 && !autoMarked) {
             autoMarked = true;
             var set = getDoneSet();

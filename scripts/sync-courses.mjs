@@ -422,10 +422,44 @@ async function syncSingleCourse(manifest, cachedCourse, force) {
   });
 
   const selectedPaths = sortedPaths.slice(0, maxChapters);
+  const chapterIdByPath = new Map(
+    selectedPaths.map((p, idx) => [p, `ch-${String(idx + 1).padStart(2, '0')}`]),
+  );
+
+  const rewriteChapterLinks = (md, chapterRepoPath) => {
+    const dir = path.posix.dirname(chapterRepoPath);
+    return md.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g, (full, label, rawHref) => {
+      const trimmed = rawHref.trim();
+      if (!trimmed || /^(https?:|mailto:|#|\/)/i.test(trimmed)) return full;
+      const [pathPart, hashPart] = trimmed.split('#');
+      let decoded = pathPart;
+      try {
+        decoded = decodeURIComponent(pathPart);
+      } catch {
+        // ignore
+      }
+      const resolved = decoded.startsWith('/')
+        ? decoded.replace(/^\/+/, '')
+        : path.posix.normalize(dir === '.' ? decoded : path.posix.join(dir, decoded));
+      const suffix = hashPart ? `#${hashPart}` : '';
+      const targetChapterId = chapterIdByPath.get(resolved);
+      if (targetChapterId) {
+        return `[${label}](/course/${manifest.slug}/${targetChapterId}/${suffix})`;
+      }
+      return `[${label}](https://github.com/${repo}/blob/${commit}/${encodeRepoPath(resolved)}${suffix})`;
+    });
+  };
 
   const chapters = await runPool(selectedPaths, 6, async (repoPath, index) => {
     const rawMd = await readText(repoPath);
-    const markdown = rewriteRelativeAssets(rawMd, repo, manifest.source.branch || 'main', commit, repoPath);
+    const withAssets = rewriteRelativeAssets(
+      rawMd,
+      repo,
+      manifest.source.branch || 'main',
+      commit,
+      repoPath,
+    );
+    const markdown = rewriteChapterLinks(withAssets, repoPath);
     const sidebarTitle = sidebarMap.get(repoPath)?.title;
     const title = extractTitle(markdown, repoPath, sidebarTitle);
     const relPath = rootPrefix ? repoPath.slice(rootPrefix.length) : repoPath;
@@ -442,7 +476,7 @@ async function syncSingleCourse(manifest, cachedCourse, force) {
       githubUrl: `https://github.com/${repo}/blob/${commit}/${encodeRepoPath(repoPath)}`,
       readingMinutes,
       excerpt: plainText.slice(0, 180),
-      searchText: plainText.slice(0, 2600),
+      searchText: plainText.slice(0, 1200),
       headings,
       markdown,
     };

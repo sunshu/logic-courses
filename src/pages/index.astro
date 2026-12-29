@@ -6,136 +6,231 @@ import { SITE } from '../site.config';
 const catalog = loadCatalog();
 const { categories, courses } = catalog;
 const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
+
+// 计算各分类下实际已有的课程数，不把 0 部课程的空分类暴露给读者点击
+const countByCategory = new Map<string, number>();
+for (const c of courses) {
+  countByCategory.set(c.category, (countByCategory.get(c.category) || 0) + 1);
+}
+const visibleCategories =
+  courses.length > 0
+    ? categories.filter((cat) => cat.id === 'all' || (countByCategory.get(cat.id) || 0) > 0)
+    : [];
 ---
 
 <BaseLayout title={`${SITE.name} · ${SITE.tagline}`} activeNav="home">
-  <main class="container catalog-page">
-    <!-- 居中极简 Hero（参考逻辑帧教材页的留白与聚焦排版） -->
-    <section class="catalog-hero">
-      <h1 class="catalog-hero-title">{SITE.name}</h1>
-      <p class="catalog-hero-sub">
-        {courses.length > 0
-          ? `精选 ${courses.length} 部数字课程 · ${totalChapters} 篇章节全文检索 · 纯净护眼阅读`
-          : '零数据库静态数字课程库 · 纯净护眼阅读与全站章节检索'}
-      </p>
+  <main class="page-shell">
+    <!-- 顶部纯白建筑感 Hero 带 -->
+    <section class="hero-band">
+      <div class="container">
+        <div class="catalog-hero">
+          <h1 class="catalog-hero-title">{SITE.name}</h1>
+          <p class="catalog-hero-sub">
+            {courses.length > 0
+              ? `精选 ${courses.length} 部数字教材 · ${totalChapters} 篇章节全文检索 · 纯净护眼沉浸阅读`
+              : '专注于沉浸式数字教材阅读体验 · 支持全站章节检索与多套夜间护眼配色'}
+          </p>
 
-      <form id="hero-search-form" class="catalog-search-form" role="search">
-        <input
-          type="search"
-          id="hero-search-input"
-          class="catalog-search-input"
-          placeholder="搜索课程名、标签，或按回车检索全站章节正文..."
-          aria-label="搜索课程和章节"
-        />
-        <button type="submit" class="catalog-search-submit" aria-label="全站全文检索" title="全站全文检索">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-        </button>
-      </form>
-
-      <div class="category-tabs centered" role="tablist" aria-label="课程分类">
-        {categories.map((cat) => (
-          <button
-            type="button"
-            role="tab"
-            class:list={['cat-tab', { active: cat.id === 'all' }]}
-            data-category={cat.id}
-            data-label={cat.label}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-    </section>
-
-    <!-- 最近阅读续读条（有阅读记录时自动显示） -->
-    <section id="continue-bar" class="continue-bar" style="display:none;" aria-label="继续阅读">
-      <div class="continue-meta">
-        <span class="continue-badge">上次阅读</span>
-        <span id="continue-text" class="continue-text"></span>
-      </div>
-      <a id="continue-link" href="/" class="continue-action">继续阅读 →</a>
-    </section>
-
-    <!-- 课程列表区 -->
-    <section class="catalog-section" aria-label="全部课程">
-      <div class="section-head">
-        <h2 id="section-title" class="section-title">全部课程</h2>
-        <span id="section-count" class="section-count">{courses.length} 部课程</span>
-      </div>
-
-      <div id="course-grid" class="book-grid">
-        {courses.map((course) => {
-          const catLabel = getCategoryLabel(course.category);
-          const shortSha = course.source.commit.slice(0, 7);
-          const authorName = course.author || course.source.repo.split('/')[0];
-          const estHours = Math.max(1, Math.round(course.totalMinutes / 60));
-          const searchBlob = [
-            course.title,
-            course.subtitle || '',
-            course.description,
-            catLabel,
-            authorName,
-            course.source.repo,
-            ...(course.tags || []),
-          ]
-            .join(' ')
-            .toLowerCase();
-
-          return (
-            <a
-              href={`/course/${course.slug}/`}
-              class="book-card"
-              data-course-card={course.slug}
-              data-category={course.category}
-              data-chapters={course.chapters.length}
-              data-search={searchBlob}
+          <form id="hero-search-form" class="catalog-search-form" role="search">
+            <input
+              type="search"
+              id="hero-search-input"
+              class="catalog-search-input"
+              placeholder={
+                courses.length > 0
+                  ? '搜索课程名、标签，或按回车检索全站章节正文...'
+                  : '输入关键词打开全站检索面板 (⌘K)...'
+              }
+              aria-label="搜索课程和章节"
+            />
+            <button
+              type="submit"
+              class="catalog-search-submit"
+              aria-label="全站全文检索"
+              title="全站全文检索"
             >
-              <!-- 书籍彩色封面头 -->
-              <div class="book-cover" data-tone={course.coverTone || 'indigo'}>
-                <div class="book-cover-top">
-                  <span class="book-cover-title">{course.title}</span>
-                  {course.subtitle && <span class="book-cover-sub">{course.subtitle}</span>}
-                </div>
-                <div class="book-cover-bottom">
-                  <span class="book-cover-badge">{course.level || '入门'}</span>
-                  <span class="book-cover-sha">@{shortSha}</span>
-                </div>
-              </div>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </button>
+          </form>
 
-              <!-- 卡片白底信息区 -->
-              <div class="book-body">
-                <div class="book-title-row">
-                  <span class="book-cat-tag">{catLabel}</span>
-                  <h3 class="book-name">{course.title}</h3>
-                </div>
-                <p class="book-desc">{course.description}</p>
-
-                <div class="book-progress-track" data-card-progress-wrap={course.slug} style="display:none;">
-                  <div class="course-progress-fill" data-card-progress={course.slug}></div>
-                </div>
-
-                <div class="book-footer">
-                  <span class="book-free-meta">免费阅读 · {course.chapters.length} 节</span>
-                  <span class="book-author">{authorName} · 约 {estHours}h</span>
-                </div>
-              </div>
-            </a>
-          );
-        })}
-
-        <div id="course-empty" class="empty-state" style={courses.length === 0 ? '' : 'display:none;'}>
-          <p style="margin:0 0 8px; font-size:16px; color:var(--ink-heading); font-weight:600;">
-            {courses.length === 0 ? '课程库正在筹备中' : '当前筛选条件下暂无匹配课程'}
-          </p>
-          <p style="margin:0; font-size:13.5px;">
-            {courses.length === 0
-              ? '暂未收录外部课程，后续在 courses/ 目录添加你自己的课程清单后即可自动构建上架。'
-              : `按回车或点击搜索按钮可检索全站 ${totalChapters} 篇章节正文内容。`}
-          </p>
+          {visibleCategories.length > 1 && (
+            <div class="category-tabs" role="tablist" aria-label="课程分类">
+              {visibleCategories.map((cat) => {
+                const count = cat.id === 'all' ? courses.length : countByCategory.get(cat.id) || 0;
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    class:list={['cat-tab', { active: cat.id === 'all' }]}
+                    data-category={cat.id}
+                    data-label={cat.label}
+                  >
+                    <span>{cat.label}</span>
+                    <span class="cat-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
+      </div>
+    </section>
+
+    <!-- 下半部分书架画布区（自动撑满剩余视口高度，彻底消除页脚悬空） -->
+    <section class="shelf-band" aria-label="课程书架">
+      <div class="container" style="flex: 1; display: flex; flex-direction: column;">
+        <!-- 最近阅读续读条（仅当本地阅读过现存课程时才显示） -->
+        <div id="continue-bar" class="continue-bar" style="display:none;" aria-label="继续阅读">
+          <div class="continue-meta">
+            <span class="continue-badge">上次阅读</span>
+            <span id="continue-text" class="continue-text"></span>
+          </div>
+          <a id="continue-link" href="/" class="continue-action">继续阅读 →</a>
+        </div>
+
+        {courses.length > 0 ? (
+          <>
+            <div class="section-head">
+              <h2 id="section-title" class="section-title">全部课程</h2>
+              <span id="section-count" class="section-count">{courses.length} 部教材</span>
+            </div>
+
+            <div id="course-grid" class="book-grid">
+              {courses.map((course) => {
+                const catLabel = getCategoryLabel(course.category);
+                const shortSha = course.source.commit.slice(0, 7);
+                const authorName = course.author || course.source.repo.split('/')[0];
+                const estHours = Math.max(1, Math.round(course.totalMinutes / 60));
+                const searchBlob = [
+                  course.title,
+                  course.subtitle || '',
+                  course.description,
+                  catLabel,
+                  authorName,
+                  course.source.repo,
+                  ...(course.tags || []),
+                ]
+                  .join(' ')
+                  .toLowerCase();
+
+                return (
+                  <a
+                    href={`/course/${course.slug}/`}
+                    class="book-card"
+                    data-course-card={course.slug}
+                    data-category={course.category}
+                    data-chapters={course.chapters.length}
+                    data-search={searchBlob}
+                  >
+                    <div class="book-cover" data-tone={course.coverTone || 'indigo'}>
+                      <div class="book-cover-top">
+                        <span class="book-cover-title">{course.title}</span>
+                        {course.subtitle && <span class="book-cover-sub">{course.subtitle}</span>}
+                      </div>
+                      <div class="book-cover-bottom">
+                        <span class="book-cover-badge">{course.level || '入门'}</span>
+                        <span class="book-cover-sha">@{shortSha}</span>
+                      </div>
+                    </div>
+
+                    <div class="book-body">
+                      <span class="book-overline">{catLabel}</span>
+                      <h3 class="book-name">{course.title}</h3>
+                      <p class="book-desc">{course.description}</p>
+
+                      <div
+                        class="book-progress-track"
+                        data-card-progress-wrap={course.slug}
+                        style="display:none;"
+                      >
+                        <div class="course-progress-fill" data-card-progress={course.slug}></div>
+                      </div>
+
+                      <div class="book-footer">
+                        <span class="book-free-meta">共 {course.chapters.length} 节</span>
+                        <span class="book-author">{authorName} · 约 {estHours}h</span>
+                      </div>
+                    </div>
+                  </a>
+                );
+              })}
+
+              <div id="course-empty" class="filter-empty-state" style="display:none;">
+                <p style="margin:0 0 6px; font-size:15.5px; color:var(--ink-heading); font-weight:700;">
+                  未筛选到匹配的课程卡片
+                </p>
+                <p style="margin:0; font-size:13.5px;">
+                  按 <kbd>Enter</kbd> 回车键可深入检索全站 {totalChapters} 篇章节正文内容。
+                </p>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div class="empty-shelf-showcase">
+            <div class="shelf-preview-books" aria-hidden="true">
+              <div class="mini-book b1">
+                <div>
+                  <div class="mini-book-line"></div>
+                  <div class="mini-book-line short" style="margin-top:5px;"></div>
+                </div>
+                <div class="mini-book-line short"></div>
+              </div>
+              <div class="mini-book b2">
+                <div>
+                  <div class="mini-book-line"></div>
+                  <div class="mini-book-line short" style="margin-top:6px;"></div>
+                </div>
+                <div class="mini-book-line short"></div>
+              </div>
+              <div class="mini-book b3">
+                <div>
+                  <div class="mini-book-line"></div>
+                  <div class="mini-book-line short" style="margin-top:5px;"></div>
+                </div>
+                <div class="mini-book-line short"></div>
+              </div>
+            </div>
+
+            <h2 class="empty-shelf-title">首批精选数字教材正在编排中</h2>
+            <p class="empty-shelf-desc">
+              书架已完成阅读引擎与静态检索架构搭建，每一部上架课程都将锁定版本快照，提供干净无干扰的桌面与移动端阅读体验。
+            </p>
+
+            <div class="empty-feature-row">
+              <div class="empty-feature-card">
+                <h3>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                  </svg>
+                  电子教材级精排
+                </h3>
+                <p>左侧嵌套章节小节树、宋体/黑体自由切换、代码高亮与 KaTeX 数学公式原生渲染。</p>
+              </div>
+              <div class="empty-feature-card">
+                <h3>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                  </svg>
+                  四套护眼阅读主题
+                </h3>
+                <p>内置白天纸张、柔和深灰、暖调炭黑与护眼暗绿，支持手机与大屏自适应单手操作。</p>
+              </div>
+              <div class="empty-feature-card">
+                <h3>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  全站秒级静态检索
+                </h3>
+                <p>无需后端数据库，随时按下 ⌘K 即可跨课程检索标题、大纲与正文关键词并高亮直达。</p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   </main>
@@ -152,7 +247,14 @@ const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
       var activeCat = 'all';
       var activeLabel = '全部课程';
 
+      var existingSlugs = new Set(
+        cards.map(function (c) {
+          return c.getAttribute('data-course-card');
+        }),
+      );
+
       function applyFilter() {
+        if (!cards.length) return;
         var q = ((heroInput && heroInput.value) || '').trim().toLowerCase();
         var visibleCount = 0;
         cards.forEach(function (card) {
@@ -166,7 +268,7 @@ const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
           sectionTitle.textContent = q ? '筛选结果' : activeLabel;
         }
         if (sectionCount) {
-          sectionCount.textContent = visibleCount + ' 部课程';
+          sectionCount.textContent = visibleCount + ' 部教材';
         }
         if (emptyBox) {
           emptyBox.style.display = visibleCount === 0 ? '' : 'none';
@@ -215,10 +317,10 @@ const totalChapters = courses.reduce((sum, c) => sum + c.chapters.length, 0);
         } catch (e) {}
       });
 
-      // 展示“上次阅读”快捷条
+      // 仅当“上次阅读”的课程仍在当前书架中时才显示续读条
       try {
         var last = JSON.parse(localStorage.getItem('lf_last_read') || 'null');
-        if (last && last.url && last.courseTitle) {
+        if (last && last.url && last.courseSlug && existingSlugs.has(last.courseSlug)) {
           var bar = document.getElementById('continue-bar');
           var txt = document.getElementById('continue-text');
           var link = document.getElementById('continue-link');
